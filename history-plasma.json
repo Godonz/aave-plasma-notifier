@@ -292,5 +292,12 @@
     "utilization": 86.33,
     "totalSupplyM": 418.46,
     "totalBorrowM": 361.28
+  },
+  {
+    "date": "2026-11-30",
+    "netApy": 3.86,
+    "utilization": 89.3,
+    "totalSupplyM": 416.92,
+    "totalBorrowM": 372.29
   }
 ]

@@ -556,5 +556,11 @@
     "vaultApy": 4.16,
     "totalAssetsM": 391.02,
     "utilization": 86.7
+  },
+  {
+    "date": "2026-12-09",
+    "vaultApy": 4.24,
+    "totalAssetsM": 395.16,
+    "utilization": 87.95
   }
 ]

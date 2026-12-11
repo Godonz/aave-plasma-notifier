@@ -4,6 +4,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { updateBreachStats } = require('./breach-tracker');
 
 // 1. Load Configurations from config.json (Single Source of Truth) or Environment Variables
 const CONFIG_FILE = path.join(__dirname, 'config.json');
@@ -19,6 +20,7 @@ try {
 const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID;
 const SEND_ALWAYS = process.env.SEND_ALWAYS === 'true';
+const TRACK_BREACH_ONLY = process.env.TRACK_BREACH_ONLY === 'true';
 
 const UTILIZATION_THRESHOLD = parseFloat(
   config.utilizationThreshold !== undefined ? config.utilizationThreshold : (process.env.UTILIZATION_THRESHOLD || '94.0')
@@ -34,6 +36,7 @@ const DATA_PROVIDER_ADDRESS = process.env.PLASMA_DATA_PROVIDER_ADDRESS || config
 
 const HISTORY_FILE = path.join(__dirname, 'history-plasma.json');
 const ALERT_STATE_FILE = path.join(__dirname, 'alert-state.json');
+const BREACH_STATS_FILE = path.join(__dirname, 'breach-stats-plasma.json');
 
 function loadAlertState() {
   try {
@@ -303,6 +306,13 @@ async function run() {
     console.log(`Net APY: ${data.netApy.toFixed(2)}%`);
     console.log(`Total Supply: ${formatMillions(data.totalSupply)} / ${formatCap(data.supplyCap)}`);
     console.log(`Total Borrow: ${formatMillions(data.totalBorrow)} / ${formatCap(data.borrowCap)}`);
+
+    updateBreachStats(BREACH_STATS_FILE, 'plasma', data.utilization);
+
+    if (TRACK_BREACH_ONLY) {
+      console.log("Updated Plasma breach stats only (no Telegram notification sent).");
+      return;
+    }
 
     if (data.utilization >= UTILIZATION_THRESHOLD || SEND_ALWAYS) {
       if (!SEND_ALWAYS) {

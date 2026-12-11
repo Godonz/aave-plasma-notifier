@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { updateBreachStats } = require('./breach-tracker');
 
 // 1. Load Configurations from config.json (Single Source of Truth) or Environment Variables
 const CONFIG_FILE = path.join(__dirname, 'config.json');
@@ -16,6 +17,8 @@ const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID;
 const SEND_ALWAYS = process.env.SEND_ALWAYS === 'true';
 const RECORD_HISTORY_ONLY = process.env.RECORD_HISTORY_ONLY === 'true';
+const TRACK_BREACH_ONLY = process.env.TRACK_BREACH_ONLY === 'true';
+const BREACH_STATS_FILE = path.join(__dirname, 'breach-stats-aave.json');
 
 const UTILIZATION_THRESHOLD = parseFloat(
   config.utilizationThreshold !== undefined ? config.utilizationThreshold : (process.env.UTILIZATION_THRESHOLD || '94.0')
@@ -328,6 +331,13 @@ async function run() {
     console.log(`Net APY: ${data.netApy.toFixed(2)}%`);
     console.log(`Total Supply: ${formatMillions(data.totalSupply)} / ${formatCap(data.supplyCap)}`);
     console.log(`Total Borrow: ${formatMillions(data.totalBorrow)} / ${formatCap(data.borrowCap)}`);
+
+    updateBreachStats(BREACH_STATS_FILE, 'ethereum', data.utilization);
+
+    if (TRACK_BREACH_ONLY) {
+      console.log("Updated Ethereum breach stats only (no Telegram notification sent).");
+      return;
+    }
 
     if (RECORD_HISTORY_ONLY) {
       recordHistoryEntry(data);

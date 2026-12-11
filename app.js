@@ -1392,6 +1392,285 @@ document.addEventListener('DOMContentLoaded', () => {
     );
   }
 
+  const PANEL_FIRE_IDS = {
+    ethereum: 'panel-ethereum',
+    plasma: 'panel-plasma',
+    morpho: 'panel-morpho'
+  };
+
+  const FIRE_PAD = { left: 30, top: 42, right: 30, bottom: 24 };
+  const fireInstances = new Map();
+  let fireRafId = null;
+  let fireLastFrameMs = 0;
+
+  function traceRoundedRect(ctx, x, y, w, h, r) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.moveTo(x + rad, y);
+    ctx.lineTo(x + w - rad, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+    ctx.lineTo(x + w, y + h - rad);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    ctx.lineTo(x + rad, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+    ctx.lineTo(x, y + rad);
+    ctx.quadraticCurveTo(x, y, x + rad, y);
+    ctx.closePath();
+  }
+
+  function spawnFireParticle(pw, ph, isCritical, isEmber) {
+    const perim = 2 * (pw + ph);
+    const u = Math.random() * perim;
+    const speedMult = isCritical ? 1.25 : 1.0;
+
+    let x;
+    let y;
+    let vx;
+    let vy;
+    let edge;
+
+    if (u < pw) {
+      edge = 0; // Top edge
+      x = FIRE_PAD.left + u;
+      y = FIRE_PAD.top + (Math.random() * 4 - 2);
+      vx = (Math.random() - 0.5) * 18;
+      vy = -(42 + Math.random() * 54) * speedMult;
+    } else if (u < pw + ph) {
+      edge = 1; // Right edge
+      x = FIRE_PAD.left + pw + (Math.random() * 4 - 2);
+      y = FIRE_PAD.top + (u - pw);
+      vx = (16 + Math.random() * 26) * speedMult;
+      vy = -(28 + Math.random() * 44) * speedMult;
+    } else if (u < 2 * pw + ph) {
+      edge = 2; // Bottom edge
+      x = FIRE_PAD.left + (u - pw - ph);
+      y = FIRE_PAD.top + ph + (Math.random() * 4 - 2);
+      vx = (Math.random() - 0.5) * 20;
+      vy = (14 + Math.random() * 18) * speedMult;
+    } else {
+      edge = 3; // Left edge
+      x = FIRE_PAD.left + (Math.random() * 4 - 2);
+      y = FIRE_PAD.top + (u - 2 * pw - ph);
+      vx = -(16 + Math.random() * 26) * speedMult;
+      vy = -(28 + Math.random() * 44) * speedMult;
+    }
+
+    if (isEmber) {
+      return {
+        isEmber: true,
+        edge,
+        x,
+        y,
+        vx: vx * 1.15 + (Math.random() - 0.5) * 22,
+        vy: edge === 2 ? (22 + Math.random() * 18) : -(45 + Math.random() * 65) * speedMult,
+        radius: 1.4 + Math.random() * (isCritical ? 2.2 : 1.7),
+        life: (0.45 + Math.random() * 0.55) * (edge === 2 ? 0.6 : 1),
+        maxLife: 0,
+        seed: Math.random() * Math.PI * 2
+      };
+    }
+
+    const baseLife = edge === 2 ? (0.28 + Math.random() * 0.24) : (0.36 + Math.random() * 0.34);
+    return {
+      isEmber: false,
+      edge,
+      x,
+      y,
+      vx,
+      vy,
+      radius: (10 + Math.random() * 13) * (isCritical ? 1.18 : 1.0),
+      stretchY: edge === 2 ? 1.25 : 1.65,
+      life: baseLife,
+      maxLife: baseLife,
+      seed: Math.random() * Math.PI * 2
+    };
+  }
+
+  function syncFireCanvasSize(inst) {
+    const pw = inst.panel.offsetWidth;
+    const ph = inst.panel.offsetHeight;
+    if (!pw || !ph) return false;
+
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const cw = pw + FIRE_PAD.left + FIRE_PAD.right;
+    const ch = ph + FIRE_PAD.top + FIRE_PAD.bottom;
+    const targetW = Math.round(cw * dpr);
+    const targetH = Math.round(ch * dpr);
+
+    if (inst.pw !== pw || inst.ph !== ph || inst.canvas.width !== targetW || inst.canvas.height !== targetH) {
+      inst.pw = pw;
+      inst.ph = ph;
+      inst.cw = cw;
+      inst.ch = ch;
+      inst.dpr = dpr;
+      inst.canvas.width = targetW;
+      inst.canvas.height = targetH;
+      inst.particles = [];
+    }
+    return true;
+  }
+
+  function stepAndDrawFire(inst, dt, nowSec) {
+    if (!syncFireCanvasSize(inst)) return;
+
+    const { ctx, pw, ph, cw, ch, dpr, isCritical } = inst;
+    const targetFlames = isCritical ? 190 : 145;
+    const targetEmbers = isCritical ? 54 : 36;
+
+    while (inst.particles.length < targetFlames + targetEmbers) {
+      const isEmber = inst.particles.length >= targetFlames;
+      const p = spawnFireParticle(pw, ph, isCritical, isEmber);
+      p.maxLife = p.life;
+      // Pre-age initial batch slightly so fire starts immediately without a blank frame
+      if (inst.particles.length < targetFlames) {
+        p.life *= Math.random() * 0.9 + 0.1;
+      }
+      inst.particles.push(p);
+    }
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cw, ch);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, cw, ch);
+    traceRoundedRect(ctx, FIRE_PAD.left + 2, FIRE_PAD.top + 2, pw - 4, ph - 4, 18);
+    ctx.clip('evenodd');
+
+    // Flickering molten rim stroke along the outer edge so there are zero cold gaps
+    const flicker = 0.5 + 0.5 * Math.sin(nowSec * 14 + pw);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.beginPath();
+    traceRoundedRect(ctx, FIRE_PAD.left, FIRE_PAD.top, pw, ph, 20);
+    ctx.lineWidth = isCritical ? 9 : 7;
+    ctx.strokeStyle = `rgba(255, 52, 0, ${(isCritical ? 0.52 : 0.38) + 0.16 * flicker})`;
+    ctx.stroke();
+
+    ctx.lineWidth = isCritical ? 3.5 : 2.6;
+    ctx.strokeStyle = `rgba(255, 205, 85, ${(isCritical ? 0.8 : 0.65) + 0.2 * flicker})`;
+    ctx.stroke();
+
+    ctx.globalCompositeOperation = 'lighter';
+
+    for (let i = 0; i < inst.particles.length; i++) {
+      let p = inst.particles[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        p = spawnFireParticle(pw, ph, isCritical, p.isEmber);
+        p.maxLife = p.life;
+        inst.particles[i] = p;
+      }
+
+      const age = 1 - Math.max(0, p.life / p.maxLife);
+      const turb = Math.sin(nowSec * 10 + p.seed + age * 5) * (p.isEmber ? 36 : 24);
+
+      if (p.edge === 0 || p.edge === 2) {
+        p.x += (p.vx + turb) * dt;
+        p.y += p.vy * dt;
+      } else {
+        p.x += (p.vx * (1 - age * 0.45) + turb * 0.4) * dt;
+        p.y += p.vy * dt;
+      }
+
+      const alpha = p.isEmber
+        ? Math.sin(Math.min(1, age) * Math.PI) * 0.95
+        : Math.pow(1 - age, 0.72) * (isCritical ? 0.52 : 0.44);
+
+      if (alpha <= 0.01) continue;
+
+      if (p.isEmber) {
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.radius * 2.2);
+        g.addColorStop(0, `rgba(255, 250, 185, ${alpha})`);
+        g.addColorStop(0.45, `rgba(255, 130, 20, ${alpha * 0.8})`);
+        g.addColorStop(1, 'rgba(255, 30, 0, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius * 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const r = p.radius * (1 - age * 0.35);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.scale(1, p.stretchY);
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r);
+        if (age < 0.35) {
+          g.addColorStop(0, `rgba(255, 240, 165, ${alpha})`);
+          g.addColorStop(0.45, `rgba(255, 138, 18, ${alpha * 0.78})`);
+          g.addColorStop(1, 'rgba(255, 38, 0, 0)');
+        } else {
+          g.addColorStop(0, `rgba(255, 118, 15, ${alpha})`);
+          g.addColorStop(0.55, `rgba(225, 28, 0, ${alpha * 0.65})`);
+          g.addColorStop(1, 'rgba(130, 0, 0, 0)');
+        }
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  function tickFireLoop(nowMs) {
+    if (fireInstances.size === 0) {
+      fireRafId = null;
+      fireLastFrameMs = 0;
+      return;
+    }
+
+    if (!document.hidden) {
+      const dt = fireLastFrameMs ? Math.min((nowMs - fireLastFrameMs) / 1000, 0.05) : 0.016;
+      const nowSec = nowMs / 1000;
+      fireInstances.forEach((inst) => stepAndDrawFire(inst, dt, nowSec));
+    }
+    fireLastFrameMs = nowMs;
+    fireRafId = requestAnimationFrame(tickFireLoop);
+  }
+
+  function ensureFireLoop() {
+    if (fireRafId === null && fireInstances.size > 0) {
+      fireLastFrameMs = performance.now();
+      fireRafId = requestAnimationFrame(tickFireLoop);
+    }
+  }
+
+  function setPanelFireState(poolKey, util) {
+    const panelId = PANEL_FIRE_IDS[poolKey];
+    const panel = panelId ? document.getElementById(panelId) : null;
+    if (!panel) return;
+
+    const isOnFire = typeof util === 'number' && !Number.isNaN(util) && util >= 94;
+    const isCritical = isOnFire && util >= 96;
+
+    panel.classList.toggle('on-fire', isOnFire);
+    panel.classList.toggle('critical-fire', isCritical);
+
+    if (isOnFire) {
+      let inst = fireInstances.get(poolKey);
+      if (!inst) {
+        let canvas = panel.querySelector(':scope > .panel-fire-canvas');
+        if (!canvas) {
+          canvas = document.createElement('canvas');
+          canvas.className = 'panel-fire-canvas';
+          canvas.setAttribute('aria-hidden', 'true');
+          panel.appendChild(canvas);
+        }
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        inst = { panel, canvas, ctx, pw: 0, ph: 0, cw: 0, ch: 0, dpr: 1, particles: [], isCritical };
+        fireInstances.set(poolKey, inst);
+      }
+      inst.isCritical = isCritical;
+      ensureFireLoop();
+    } else if (fireInstances.has(poolKey)) {
+      const inst = fireInstances.get(poolKey);
+      inst.particles = [];
+      inst.ctx.clearRect(0, 0, inst.canvas.width, inst.canvas.height);
+      fireInstances.delete(poolKey);
+    }
+  }
+
   // Update Plasma, Ethereum, and Morpho UI metrics in parallel
   async function refreshAllMetrics() {
     const lblStatus = document.getElementById('lbl-status');
@@ -1436,6 +1715,7 @@ document.addEventListener('DOMContentLoaded', () => {
       renderSupplyChart('plasma');
       breachStates.plasma.liveUtil = data.utilization;
       renderBreachPane('plasma');
+      setPanelFireState('plasma', data.utilization);
     } catch (err) {
       console.error("Aave Plasma error:", err);
       plasmaError = err.message;
@@ -1473,6 +1753,7 @@ document.addEventListener('DOMContentLoaded', () => {
       renderSupplyChart('ethereum');
       breachStates.ethereum.liveUtil = data.utilization;
       renderBreachPane('ethereum');
+      setPanelFireState('ethereum', data.utilization);
     } catch (err) {
       console.error("Aave Ethereum error:", err);
       ethError = err.message;
@@ -1501,6 +1782,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       breachStates.morpho.liveUtil = primaryAlloc ? primaryAlloc.marketUtilization : null;
       renderBreachPane('morpho');
+      setPanelFireState('morpho', primaryAlloc ? primaryAlloc.marketUtilization : 0);
     } catch (err) {
       console.error("Morpho error:", err);
       morphoError = err.message;

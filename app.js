@@ -87,6 +87,18 @@ document.addEventListener('DOMContentLoaded', () => {
     morpho: { timeframe: '1m', history: [], liveM: null, lastRenderKey: '' }
   };
 
+  const POOL_BREACH_CONFIG = {
+    ethereum: { paneId: 'breach-pane-ethereum', dotId: 'tab-dot-ethereum', file: 'breach-stats-aave.json' },
+    plasma: { paneId: 'breach-pane-plasma', dotId: 'tab-dot-plasma', file: 'breach-stats-plasma.json' },
+    morpho: { paneId: 'breach-pane-morpho', dotId: 'tab-dot-morpho', file: 'breach-stats-morpho.json' }
+  };
+
+  const breachStates = {
+    ethereum: { stats: null, liveUtil: null },
+    plasma: { stats: null, liveUtil: null },
+    morpho: { stats: null, liveUtil: null }
+  };
+
   // Protocol detection warning banner
   if (window.location.protocol === 'file:') {
     showToast('⚠️ Note: You are viewing this file locally. Settings will save in your local browser.', 'success');
@@ -1096,6 +1108,290 @@ document.addEventListener('DOMContentLoaded', () => {
     );
   }
 
+  const BKK_OFFSET_MS = 7 * 3600 * 1000;
+  const DAY_MS = 86400 * 1000;
+  const WEEK_MS = 7 * DAY_MS;
+
+  function getBkkMondayMs(ms) {
+    const shifted = new Date(ms + BKK_OFFSET_MS);
+    const daysSinceMonday = (shifted.getUTCDay() + 6) % 7;
+    const shiftedMonday = Date.UTC(
+      shifted.getUTCFullYear(),
+      shifted.getUTCMonth(),
+      shifted.getUTCDate() - daysSinceMonday
+    );
+    return shiftedMonday - BKK_OFFSET_MS;
+  }
+
+  function formatBkkDate(ms, includeYear = false) {
+    const d = new Date(ms + BKK_OFFSET_MS);
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const base = `${months[d.getUTCMonth()]} ${d.getUTCDate()}`;
+    return includeYear ? `${base}, ${d.getUTCFullYear()}` : base;
+  }
+
+  function formatBkkDateTime(ms) {
+    const d = new Date(ms + BKK_OFFSET_MS);
+    const hh = String(d.getUTCHours()).padStart(2, '0');
+    const mm = String(d.getUTCMinutes()).padStart(2, '0');
+    return `${formatBkkDate(ms)} ${hh}:${mm}`;
+  }
+
+  function formatDurationShort(mins) {
+    if (mins < 60) return '';
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    return m > 0 ? `(${h}h ${m}m)` : `(${h}h)`;
+  }
+
+  function buildWeeklyBreachSummary(stats, liveUtil, nowMs = Date.now()) {
+    const startedMs = stats && stats.trackingStartedAt ? Date.parse(stats.trackingStartedAt) : nowMs;
+    const safeStartMs = Number.isNaN(startedMs) ? nowMs : startedMs;
+    const thisWeekStart = getBkkMondayMs(nowMs);
+    const firstWeekStart = Math.min(thisWeekStart, getBkkMondayMs(safeStartMs));
+
+    const intervals = [];
+    if (stats && Array.isArray(stats.events)) {
+      for (const ev of stats.events) {
+        const s = Date.parse(ev.start);
+        const e = Date.parse(ev.end);
+        if (!Number.isNaN(s) && !Number.isNaN(e) && e >= s) {
+          intervals.push({
+            threshold: Number(ev.threshold),
+            startMs: s,
+            endMs: e,
+            minutes: typeof ev.minutes === 'number' ? ev.minutes : Math.max(1, Math.round((e - s) / 60000)),
+            peakUtil: Number(ev.peakUtil || ev.threshold),
+            isActive: false
+          });
+        }
+      }
+    }
+
+    const activeFlags = { 94: false, 96: false };
+    if (stats && stats.active) {
+      for (const th of [94, 96]) {
+        const entry = stats.active[String(th)];
+        if (entry && entry.start) {
+          const s = Date.parse(entry.start);
+          const lastSeen = Date.parse(entry.lastSeen || entry.start);
+          if (!Number.isNaN(s)) {
+            const safeLastSeen = Number.isNaN(lastSeen) ? s : lastSeen;
+            const stillAbove = liveUtil === null || liveUtil >= th;
+            const endMs = stillAbove ? Math.max(s, nowMs) : Math.max(s, safeLastSeen);
+            const livePeak = liveUtil !== null && liveUtil >= th ? liveUtil : th;
+            const peakUtil = Math.max(Number(entry.peakUtil || th), livePeak);
+            activeFlags[th] = stillAbove;
+            intervals.push({
+              threshold: th,
+              startMs: s,
+              endMs,
+              minutes: Math.max(1, Math.round((endMs - s) / 60000)),
+              peakUtil: Number(peakUtil.toFixed(2)),
+              isActive: stillAbove
+            });
+          }
+        }
+      }
+    }
+
+    const totalWeeks = Math.max(1, Math.round((thisWeekStart - firstWeekStart) / WEEK_MS) + 1);
+    const weeks = [];
+    let total94Raw = 0;
+    let total96Raw = 0;
+
+    for (let w = 0; w < totalWeeks; w++) {
+      const wStart = thisWeekStart - w * WEEK_MS;
+      const wEnd = wStart + WEEK_MS;
+      let m94 = 0;
+      let m96 = 0;
+      let c94 = 0;
+      let c96 = 0;
+
+      for (const iv of intervals) {
+        const overlapMs = Math.min(iv.endMs, wEnd) - Math.max(iv.startMs, wStart);
+        if (overlapMs > 0) {
+          const mins = overlapMs / 60000;
+          if (iv.threshold === 94) {
+            m94 += mins;
+            c94++;
+          } else if (iv.threshold === 96) {
+            m96 += mins;
+            c96++;
+          }
+        }
+      }
+
+      total94Raw += m94;
+      total96Raw += m96;
+
+      if (w < 8) {
+        const rangeLabel = `${formatBkkDate(wStart)} - ${formatBkkDate(wStart + 6 * DAY_MS)}`;
+        const title = w === 0 ? 'This Week' : w === 1 ? 'Last Week' : `${w}w Ago`;
+        weeks.push({
+          title,
+          rangeLabel,
+          isCurrent: w === 0,
+          min94: m94 > 0 ? Math.max(1, Math.round(m94)) : 0,
+          min96: m96 > 0 ? Math.max(1, Math.round(m96)) : 0,
+          count94: c94,
+          count96: c96
+        });
+      }
+    }
+
+    const currentWeek = weeks[0] || { min94: 0, min96: 0, count94: 0, count96: 0 };
+    const recentEvents = [...intervals]
+      .sort((a, b) => b.startMs - a.startMs)
+      .slice(0, 5);
+
+    return {
+      trackingSinceLabel: formatBkkDate(safeStartMs, true),
+      thisWeek94: currentWeek.min94,
+      thisWeek96: currentWeek.min96,
+      thisWeekCount94: currentWeek.count94,
+      thisWeekCount96: currentWeek.count96,
+      avgPerWeek94: total94Raw > 0 ? Math.max(1, Math.round(total94Raw / totalWeeks)) : 0,
+      avgPerWeek96: total96Raw > 0 ? Math.max(1, Math.round(total96Raw / totalWeeks)) : 0,
+      active94: activeFlags[94] || (liveUtil !== null && liveUtil >= 94),
+      active96: activeFlags[96] || (liveUtil !== null && liveUtil >= 96),
+      weeks,
+      recentEvents
+    };
+  }
+
+  function renderBreachPane(poolKey) {
+    const cfg = POOL_BREACH_CONFIG[poolKey];
+    const state = breachStates[poolKey];
+    const pane = document.getElementById(cfg.paneId);
+    const dot = document.getElementById(cfg.dotId);
+
+    const summary = buildWeeklyBreachSummary(state.stats, state.liveUtil);
+
+    if (dot) {
+      dot.classList.toggle('active', summary.active94 || summary.active96);
+      dot.classList.toggle('critical', summary.active96);
+    }
+
+    if (!pane) return;
+
+    const sub94Parts = [];
+    const dur94 = formatDurationShort(summary.thisWeek94);
+    if (dur94) sub94Parts.push(dur94);
+    if (summary.thisWeekCount94 > 0) {
+      sub94Parts.push(`${summary.thisWeekCount94} episode${summary.thisWeekCount94 > 1 ? 's' : ''}`);
+    } else {
+      sub94Parts.push('No breaches this week');
+    }
+
+    const sub96Parts = [];
+    const dur96 = formatDurationShort(summary.thisWeek96);
+    if (dur96) sub96Parts.push(dur96);
+    if (summary.thisWeekCount96 > 0) {
+      sub96Parts.push(`${summary.thisWeekCount96} episode${summary.thisWeekCount96 > 1 ? 's' : ''}`);
+    } else {
+      sub96Parts.push('No breaches this week');
+    }
+
+    const weeksHTML = summary.weeks.map((wk) => `
+      <div class="breach-week-row${wk.isCurrent ? ' current' : ''}">
+        <div class="breach-week-info">
+          <span class="breach-week-title">${wk.title}</span>
+          <span class="breach-week-dates">${wk.rangeLabel}</span>
+        </div>
+        <div class="breach-week-pills">
+          <span class="breach-pill t94${wk.min94 === 0 ? ' zero' : ''}">&gt;94%: ${wk.min94} min</span>
+          <span class="breach-pill t96${wk.min96 === 0 ? ' zero' : ''}">&gt;96%: ${wk.min96} min</span>
+        </div>
+      </div>
+    `).join('');
+
+    const eventsHTML = summary.recentEvents.length > 0
+      ? `<div class="breach-event-list">${summary.recentEvents.map((ev) => {
+          const startStr = formatBkkDateTime(ev.startMs);
+          const endStr = ev.isActive ? 'Now' : formatBkkDateTime(ev.endMs).split(' ').pop();
+          const thClass = ev.threshold === 96 ? 't96' : 't94';
+          return `
+            <div class="breach-event-row">
+              <div class="breach-event-left">
+                <span class="breach-pill ${thClass}">&gt;${ev.threshold}%</span>
+                <span class="breach-event-time">${startStr} - ${endStr}</span>
+              </div>
+              <div class="breach-event-right">
+                <span>${ev.minutes} min</span>
+                <span class="breach-peak">(peak ${ev.peakUtil.toFixed(1)}%)</span>
+              </div>
+            </div>
+          `;
+        }).join('')}</div>`
+      : '<div class="breach-empty">No &gt;94% or &gt;96% breaches recorded yet</div>';
+
+    pane.innerHTML = `
+      <div class="metric-row">
+        <div class="metric-card breach-stat-card t94">
+          <div class="breach-stat-header">
+            <span class="metric-label">&gt; 94% This Week</span>
+            ${summary.active94 ? '<span class="breach-live-pill">ACTIVE</span>' : ''}
+          </div>
+          <span class="metric-value">${summary.thisWeek94} min</span>
+          <span class="metric-sub">${sub94Parts.join(' · ')}</span>
+        </div>
+
+        <div class="metric-card breach-stat-card t96">
+          <div class="breach-stat-header">
+            <span class="metric-label">&gt; 96% This Week</span>
+            ${summary.active96 ? '<span class="breach-live-pill">ACTIVE</span>' : ''}
+          </div>
+          <span class="metric-value">${summary.thisWeek96} min</span>
+          <span class="metric-sub">${sub96Parts.join(' · ')}</span>
+        </div>
+      </div>
+
+      <div class="metric-row full-width">
+        <div class="metric-card breach-weekly-card">
+          <div class="breach-section-header">
+            <span class="metric-label">Weekly Breakdown (Min / Week)</span>
+            <span class="breach-since-tag">Since ${summary.trackingSinceLabel}</span>
+          </div>
+          <div class="breach-week-list">${weeksHTML}</div>
+          <div class="breach-avg-row">
+            <span>Weekly Average</span>
+            <span>&gt;94%: <strong>${summary.avgPerWeek94} min/wk</strong> · &gt;96%: <strong>${summary.avgPerWeek96} min/wk</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="metric-row full-width">
+        <div class="metric-card breach-events-card">
+          <div class="breach-section-header">
+            <span class="metric-label">Recent Episodes</span>
+            <span class="breach-footnote">Checked every ~15 min (ICT)</span>
+          </div>
+          ${eventsHTML}
+        </div>
+      </div>
+    `;
+  }
+
+  async function loadAllBreachStats() {
+    await Promise.all(
+      Object.entries(POOL_BREACH_CONFIG).map(async ([poolKey, cfg]) => {
+        try {
+          const res = await fetch(`./${cfg.file}?t=${Date.now()}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && typeof data === 'object') {
+              breachStates[poolKey].stats = data;
+            }
+          }
+        } catch (err) {
+          console.warn(`Failed to load ${cfg.file}:`, err);
+        }
+        renderBreachPane(poolKey);
+      })
+    );
+  }
+
   // Update Plasma, Ethereum, and Morpho UI metrics in parallel
   async function refreshAllMetrics() {
     const lblStatus = document.getElementById('lbl-status');
@@ -1138,6 +1434,8 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       chartStates.plasma.liveM = data.totalSupply / 1e6;
       renderSupplyChart('plasma');
+      breachStates.plasma.liveUtil = data.utilization;
+      renderBreachPane('plasma');
     } catch (err) {
       console.error("Aave Plasma error:", err);
       plasmaError = err.message;
@@ -1173,6 +1471,8 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       chartStates.ethereum.liveM = data.totalSupply / 1e6;
       renderSupplyChart('ethereum');
+      breachStates.ethereum.liveUtil = data.utilization;
+      renderBreachPane('ethereum');
     } catch (err) {
       console.error("Aave Ethereum error:", err);
       ethError = err.message;
@@ -1191,6 +1491,16 @@ document.addEventListener('DOMContentLoaded', () => {
       chartStates.morpho.liveM = data.totalAssets / 1e6;
       renderSupplyChart('morpho');
       renderMorphoAllocations(data.allocations);
+
+      let primaryAlloc = null;
+      for (const alloc of data.allocations) {
+        if (alloc.collateralSymbol === 'USDC (Idle)') continue;
+        if (!primaryAlloc || alloc.supplyAssets > primaryAlloc.supplyAssets) {
+          primaryAlloc = alloc;
+        }
+      }
+      breachStates.morpho.liveUtil = primaryAlloc ? primaryAlloc.marketUtilization : null;
+      renderBreachPane('morpho');
     } catch (err) {
       console.error("Morpho error:", err);
       morphoError = err.message;
@@ -1358,13 +1668,31 @@ document.addEventListener('DOMContentLoaded', () => {
     morphoAllocHeader.addEventListener('click', toggleMorphoAllocations);
   }
 
+  // Per-pool panel tab switcher (Overview <-> Util >94% / >96%)
+  document.querySelectorAll('.panel-tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const pool = btn.dataset.pool;
+      const targetTab = btn.dataset.tab;
+      if (!pool || !targetTab) return;
+
+      document.querySelectorAll(`.panel-tab-btn[data-pool="${pool}"]`).forEach((b) => {
+        b.classList.toggle('active', b.dataset.tab === targetTab);
+      });
+      document.querySelectorAll(`.panel-pane[data-pool="${pool}"]`).forEach((pane) => {
+        pane.classList.toggle('active', pane.dataset.pane === targetTab);
+      });
+    });
+  });
+
   // Initial load
   loadAllPoolHistories();
+  loadAllBreachStats();
   loadConfig().finally(() => {
     refreshAllMetrics();
   });
 
-  // Refresh live metrics every 10 seconds, history files every 5 minutes
+  // Refresh live metrics every 10s, breach stats every 60s, history files every 5m
   setInterval(refreshAllMetrics, 10000);
+  setInterval(loadAllBreachStats, 60000);
   setInterval(loadAllPoolHistories, 300000);
 });

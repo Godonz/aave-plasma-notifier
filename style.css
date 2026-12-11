@@ -492,6 +492,77 @@ body {
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 30px rgba(52, 211, 153, 0.22);
 }
 
+/* SCARY BLAZING FIRE BORDER WHEN UTILIZATION >= 94% */
+.panel.panel-ethereum.on-fire,
+.panel.panel-plasma.on-fire,
+.panel.panel-morpho.on-fire {
+  border-color: rgba(255, 92, 26, 0.92);
+  border-top: 3px solid #ff7b1c;
+  background: linear-gradient(160deg, rgba(44, 10, 6, 0.88) 0%, rgba(16, 11, 24, 0.86) 55%, rgba(28, 8, 6, 0.88) 100%);
+  z-index: 3;
+  animation: panelInfernoPulse 1.35s ease-in-out infinite alternate;
+}
+
+.panel.panel-ethereum.on-fire:hover,
+.panel.panel-plasma.on-fire:hover,
+.panel.panel-morpho.on-fire:hover {
+  transform: translateY(-3px);
+  border-color: #ff9c33;
+}
+
+.panel.panel-ethereum.on-fire.critical-fire,
+.panel.panel-plasma.on-fire.critical-fire,
+.panel.panel-morpho.on-fire.critical-fire {
+  border-color: #ff2e17;
+  border-top: 3px solid #ffba42;
+  animation: panelCriticalInfernoPulse 0.75s ease-in-out infinite alternate;
+}
+
+.panel-fire-canvas {
+  position: absolute;
+  top: -42px;
+  left: -30px;
+  width: calc(100% + 60px);
+  height: calc(100% + 66px);
+  pointer-events: none;
+  z-index: 6;
+  display: none;
+}
+
+.panel.on-fire > .panel-fire-canvas {
+  display: block;
+}
+
+@keyframes panelInfernoPulse {
+  0% {
+    box-shadow:
+      0 0 22px rgba(255, 68, 0, 0.45),
+      0 0 46px rgba(255, 30, 0, 0.24),
+      inset 0 0 26px rgba(255, 69, 0, 0.14);
+  }
+  100% {
+    box-shadow:
+      0 0 32px rgba(255, 118, 20, 0.68),
+      0 0 65px rgba(255, 38, 0, 0.36),
+      inset 0 0 36px rgba(255, 90, 0, 0.22);
+  }
+}
+
+@keyframes panelCriticalInfernoPulse {
+  0% {
+    box-shadow:
+      0 0 28px rgba(255, 40, 0, 0.65),
+      0 0 58px rgba(255, 0, 0, 0.34),
+      inset 0 0 32px rgba(255, 45, 0, 0.22);
+  }
+  100% {
+    box-shadow:
+      0 0 42px rgba(255, 155, 40, 0.85),
+      0 0 80px rgba(255, 40, 0, 0.5),
+      inset 0 0 44px rgba(255, 110, 0, 0.3);
+  }
+}
+
 .panel-header {
   display: flex;
   align-items: center;

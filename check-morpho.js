@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { updateBreachStats } = require('./breach-tracker');
 
 // 1. Load Configurations from config.json (Single Source of Truth) or Environment Variables
 const CONFIG_FILE = path.join(__dirname, 'config.json');
@@ -15,6 +16,8 @@ try {
 const TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
 const TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID;
 const SEND_ALWAYS = process.env.SEND_ALWAYS === 'true';
+const TRACK_BREACH_ONLY = process.env.TRACK_BREACH_ONLY === 'true';
+const BREACH_STATS_FILE = path.join(__dirname, 'breach-stats-morpho.json');
 
 const UTILIZATION_THRESHOLD = parseFloat(
   config.morphoUtilizationThreshold !== undefined ? config.morphoUtilizationThreshold : (process.env.MORPHO_UTILIZATION_THRESHOLD || '94.0')
@@ -352,6 +355,13 @@ async function run() {
       console.log(`Largest Allocated Market: ${primaryAlloc.collateralSymbol}/${primaryAlloc.loanSymbol}`);
       console.log(`- Utilization: ${primaryAlloc.marketUtilization.toFixed(2)}% (Threshold: ${UTILIZATION_THRESHOLD.toFixed(2)}%)`);
       console.log(`- Vault Allocation: ${formatMillions(primaryAlloc.supplyAssets)}`);
+
+      updateBreachStats(BREACH_STATS_FILE, 'morpho', primaryAlloc.marketUtilization);
+
+      if (TRACK_BREACH_ONLY) {
+        console.log("Updated Morpho breach stats only (no Telegram notification sent).");
+        return;
+      }
 
       const isBreached = primaryAlloc.marketUtilization >= UTILIZATION_THRESHOLD;
       if (isBreached) {

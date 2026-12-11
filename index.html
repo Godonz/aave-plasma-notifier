@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DeFi Yield Notifier Console</title>
-  <link rel="stylesheet" href="style.css?v=20261123g">
+  <link rel="stylesheet" href="style.css?v=20261211">
 </head>
 <body>
   <!-- Cosmic Twinkling Stars Overlay -->
@@ -196,7 +196,12 @@
               </button>
             </div>
 
-            <div class="panel-content">
+            <div class="panel-tabs">
+              <button type="button" class="panel-tab-btn active" data-pool="ethereum" data-tab="overview">Overview</button>
+              <button type="button" class="panel-tab-btn" data-pool="ethereum" data-tab="breach">Util &gt;94% / &gt;96% <span class="tab-live-dot" id="tab-dot-ethereum"></span></button>
+            </div>
+
+            <div class="panel-content panel-pane active" data-pool="ethereum" data-pane="overview">
               <!-- Row 1: APY & Circular Gauge -->
               <div class="metric-row">
                 <div class="metric-card apy">
@@ -242,6 +247,10 @@
                 </div>
               </div>
             </div>
+
+            <div class="panel-content panel-pane breach-pane" id="breach-pane-ethereum" data-pool="ethereum" data-pane="breach">
+              <div class="chart-loading">Loading utilization history...</div>
+            </div>
           </section>
 
           <!-- Aave Plasma Card Panel (Moved Down) -->
@@ -261,7 +270,12 @@
               </button>
             </div>
 
-            <div class="panel-content">
+            <div class="panel-tabs">
+              <button type="button" class="panel-tab-btn active" data-pool="plasma" data-tab="overview">Overview</button>
+              <button type="button" class="panel-tab-btn" data-pool="plasma" data-tab="breach">Util &gt;94% / &gt;96% <span class="tab-live-dot" id="tab-dot-plasma"></span></button>
+            </div>
+
+            <div class="panel-content panel-pane active" data-pool="plasma" data-pane="overview">
               <!-- Row 1: APY & Circular Gauge -->
               <div class="metric-row">
                 <div class="metric-card apy">
@@ -307,6 +321,10 @@
                 </div>
               </div>
             </div>
+
+            <div class="panel-content panel-pane breach-pane" id="breach-pane-plasma" data-pool="plasma" data-pane="breach">
+              <div class="chart-loading">Loading utilization history...</div>
+            </div>
           </section>
         </div>
 
@@ -334,7 +352,12 @@
             </button>
           </div>
 
-          <div class="panel-content">
+          <div class="panel-tabs">
+            <button type="button" class="panel-tab-btn active" data-pool="morpho" data-tab="overview">Overview</button>
+            <button type="button" class="panel-tab-btn" data-pool="morpho" data-tab="breach">Util &gt;94% / &gt;96% <span class="tab-live-dot" id="tab-dot-morpho"></span></button>
+          </div>
+
+          <div class="panel-content panel-pane active" data-pool="morpho" data-pane="overview">
             <!-- Row 1: APY & Total Assets -->
             <div class="metric-row">
               <div class="metric-card apy">
@@ -367,6 +390,10 @@
               </div>
             </div>
           </div>
+
+          <div class="panel-content panel-pane breach-pane" id="breach-pane-morpho" data-pool="morpho" data-pane="breach">
+            <div class="chart-loading">Loading utilization history...</div>
+          </div>
         </section>
       </div>
     </main>
@@ -378,6 +405,6 @@
     <span id="toast-message">Notification details</span>
   </div>
 
-  <script src="app.js?v=20261123f"></script>
+  <script src="app.js?v=20261211"></script>
 </body>
 </html>

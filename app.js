@@ -100,6 +100,9 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   const NOTES_STORAGE_KEY = 'aave_notifier_pool_notes';
+  const NOTES_GITHUB_OWNER = 'Godonz';
+  const NOTES_GITHUB_REPO = 'aave-plasma-notifier';
+  const NOTES_GITHUB_PATH = 'notes.json';
   const THAI_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
   const POOL_NOTE_META = {
     ethereum: { title: 'โน้ต: Aave V3 USDT (Ethereum)', dotClass: 'blue' },
@@ -108,9 +111,11 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   let poolNotes = { ethereum: [], plasma: [], morpho: [] };
-  const poolLiveSnapshots = { ethereum: null, plasma: null, morpho: null };
   let activeNotePool = null;
   let editingNoteId = null;
+  let notesSyncQueue = Promise.resolve();
+  let notesLastSyncState = 'idle'; // 'idle' | 'syncing' | 'synced' | 'local-only' | 'error'
+  let notesRemoteInitialized = false;
 
   // Protocol detection warning banner
   if (window.location.protocol === 'file:') {
@@ -339,6 +344,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       } else {
         showToast('💾 Settings saved locally! (Enter GitHub Token above to auto-sync with cloud bot)');
+      }
+
+      setNotesSyncStatus(settings.githubToken ? 'synced' : 'local-only');
+      if (settings.githubToken && !notesRemoteInitialized && countTotalNotes(poolNotes) > 0) {
+        persistPoolNotes('Sync local pool notes to GitHub', { silentToast: true });
       }
       
       refreshAllMetrics();
@@ -1714,17 +1724,102 @@ document.addEventListener('DOMContentLoaded', () => {
     return `${day} ${mon} ${year} · ${hh}:${mm} น.`;
   }
 
+  function utf8ToBase64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let binary = '';
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+    }
+    return btoa(binary);
+  }
+
+  function base64ToUtf8(b64) {
+    const binary = atob(String(b64 || '').replace(/\s/g, ''));
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+    return new TextDecoder().decode(bytes);
+  }
+
+  function getActiveGithubToken() {
+    const inputEl = document.getElementById('githubToken');
+    return ((inputEl && inputEl.value) || settings.githubToken || '').trim();
+  }
+
+  function sanitizeNotesList(arr) {
+    if (!Array.isArray(arr)) return [];
+    const cleaned = [];
+    for (const item of arr) {
+      if (!item || typeof item.text !== 'string') continue;
+      const text = item.text.trim();
+      if (!text) continue;
+      const entry = {
+        id: item.id || `n_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        text,
+        createdAt: item.createdAt || new Date().toISOString()
+      };
+      if (item.updatedAt) {
+        entry.updatedAt = item.updatedAt;
+      }
+      cleaned.push(entry);
+    }
+    return cleaned;
+  }
+
+  function normalizeNotesPayload(parsed) {
+    const src = parsed && typeof parsed === 'object' ? parsed : {};
+    return {
+      ethereum: sanitizeNotesList(src.ethereum),
+      plasma: sanitizeNotesList(src.plasma),
+      morpho: sanitizeNotesList(src.morpho)
+    };
+  }
+
+  function countTotalNotes(notesObj) {
+    const src = notesObj || {};
+    return ['ethereum', 'plasma', 'morpho'].reduce(
+      (sum, key) => sum + (Array.isArray(src[key]) ? src[key].length : 0),
+      0
+    );
+  }
+
+  function setNotesSyncStatus(state, customText) {
+    notesLastSyncState = state;
+    const statusEl = document.getElementById('notes-sync-status');
+    if (!statusEl) return;
+
+    const hasToken = Boolean(getActiveGithubToken());
+    const resolvedState = state === 'idle' ? (hasToken ? 'synced' : 'local-only') : state;
+    let text = customText || '';
+    let modifierClass = '';
+
+    if (resolvedState === 'syncing') {
+      text = text || 'กำลังซิงค์โน้ตออนไลน์...';
+      modifierClass = 'syncing';
+    } else if (resolvedState === 'synced') {
+      text = text || 'ซิงค์ออนไลน์อัตโนมัติ (GitHub)';
+      modifierClass = 'synced';
+    } else if (resolvedState === 'error') {
+      text = text || 'บันทึกในเครื่องแล้ว · ซิงค์ออนไลน์ไม่สำเร็จ';
+      modifierClass = 'local-only';
+    } else {
+      text = text || 'อ่านออนไลน์ได้ · ใส่ GitHub Token ด้านซ้ายเพื่อบันทึกออนไลน์';
+      modifierClass = 'local-only';
+    }
+
+    statusEl.textContent = text;
+    statusEl.className = modifierClass ? `notes-storage-hint ${modifierClass}` : 'notes-storage-hint';
+  }
+
   function loadPoolNotes() {
     try {
       const raw = localStorage.getItem(NOTES_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
-          poolNotes = {
-            ethereum: Array.isArray(parsed.ethereum) ? parsed.ethereum : [],
-            plasma: Array.isArray(parsed.plasma) ? parsed.plasma : [],
-            morpho: Array.isArray(parsed.morpho) ? parsed.morpho : []
-          };
+          poolNotes = normalizeNotesPayload(parsed);
         }
       }
     } catch (err) {
@@ -1735,10 +1830,187 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function savePoolNotes() {
     try {
+      poolNotes = normalizeNotesPayload(poolNotes);
       localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(poolNotes));
     } catch (err) {
       showToast('บันทึกโน้ตไม่สำเร็จ: ' + err.message, 'error');
     }
+  }
+
+  async function fetchOnlinePoolNotes() {
+    const token = getActiveGithubToken();
+    const apiHeaders = { Accept: 'application/vnd.github+json' };
+    if (token) {
+      apiHeaders['Authorization'] = `Bearer ${token}`;
+    }
+
+    const candidates = [
+      async () => {
+        const res = await fetch(
+          `https://api.github.com/repos/${NOTES_GITHUB_OWNER}/${NOTES_GITHUB_REPO}/contents/${NOTES_GITHUB_PATH}?ref=main`,
+          { cache: 'no-store', headers: apiHeaders }
+        );
+        if (!res.ok) throw new Error(`GitHub API ${res.status}`);
+        const data = await res.json();
+        if (!data || !data.content) throw new Error('Empty GitHub content');
+        return JSON.parse(base64ToUtf8(data.content));
+      },
+      async () => {
+        const res = await fetch(
+          `https://raw.githubusercontent.com/${NOTES_GITHUB_OWNER}/${NOTES_GITHUB_REPO}/main/${NOTES_GITHUB_PATH}?t=${Date.now()}`,
+          { cache: 'no-store' }
+        );
+        if (!res.ok) throw new Error(`Raw GitHub ${res.status}`);
+        return await res.json();
+      }
+    ];
+
+    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+      candidates.push(async () => {
+        const res = await fetch(`./${NOTES_GITHUB_PATH}?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`Local ${res.status}`);
+        return await res.json();
+      });
+    }
+
+    for (const loadCandidate of candidates) {
+      try {
+        const parsed = await loadCandidate();
+        if (parsed && typeof parsed === 'object') {
+          return {
+            notes: normalizeNotesPayload(parsed),
+            updatedAt: parsed.updatedAt || null
+          };
+        }
+      } catch (err) {
+        console.debug('Notes remote candidate skipped:', err.message);
+      }
+    }
+    return null;
+  }
+
+  async function syncNotesToGitHub(token, notesObj, commitMsg) {
+    const apiUrl = `https://api.github.com/repos/${NOTES_GITHUB_OWNER}/${NOTES_GITHUB_REPO}/contents/${NOTES_GITHUB_PATH}`;
+    const headers = {
+      'Authorization': `Bearer ${token}`,
+      'Accept': 'application/vnd.github+json'
+    };
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let sha = null;
+      const getRes = await fetch(`${apiUrl}?ref=main`, {
+        cache: 'no-store',
+        headers
+      });
+
+      if (getRes.ok) {
+        const meta = await getRes.json();
+        sha = meta.sha || null;
+      } else if (getRes.status !== 404) {
+        const errPayload = await getRes.json().catch(() => ({}));
+        throw new Error(errPayload.message || `GitHub GET ${getRes.status}`);
+      }
+
+      const payload = {
+        ...normalizeNotesPayload(notesObj),
+        updatedAt: new Date().toISOString()
+      };
+      const contentBase64 = utf8ToBase64(JSON.stringify(payload, null, 2) + '\n');
+
+      const putRes = await fetch(apiUrl, {
+        method: 'PUT',
+        headers: {
+          ...headers,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          message: commitMsg || 'Update online pool notes',
+          content: contentBase64,
+          branch: 'main',
+          ...(sha ? { sha } : {})
+        })
+      });
+
+      if (putRes.status === 409 && attempt === 0) {
+        continue;
+      }
+
+      if (!putRes.ok) {
+        const errPayload = await putRes.json().catch(() => ({}));
+        throw new Error(errPayload.message || `GitHub API error ${putRes.status}`);
+      }
+
+      return payload;
+    }
+
+    throw new Error('GitHub conflict retry failed');
+  }
+
+  async function persistPoolNotes(commitMsg, { successToast = '', silentToast = false } = {}) {
+    savePoolNotes();
+    const token = getActiveGithubToken();
+
+    if (!token) {
+      setNotesSyncStatus('local-only');
+      if (!silentToast && successToast) {
+        showToast(`${successToast} (บันทึกในเครื่อง · ใส่ GitHub Token ด้านซ้ายเพื่อซิงค์ออนไลน์)`);
+      }
+      return false;
+    }
+
+    const snapshotPayload = normalizeNotesPayload(poolNotes);
+    let syncedOk = false;
+
+    notesSyncQueue = notesSyncQueue.then(async () => {
+      setNotesSyncStatus('syncing');
+      try {
+        await syncNotesToGitHub(token, snapshotPayload, commitMsg);
+        notesRemoteInitialized = true;
+        syncedOk = true;
+        setNotesSyncStatus('synced');
+        if (!silentToast && successToast) {
+          showToast(`${successToast} และซิงค์ออนไลน์แล้ว`);
+        }
+      } catch (err) {
+        console.error('Notes GitHub sync failed:', err);
+        setNotesSyncStatus('error');
+        if (!silentToast) {
+          showToast('บันทึกในเครื่องแล้ว แต่ซิงค์ออนไลน์ไม่สำเร็จ: ' + err.message, 'error');
+        }
+      }
+    });
+
+    await notesSyncQueue;
+    return syncedOk;
+  }
+
+  async function loadOnlinePoolNotes({ silent = true } = {}) {
+    const remote = await fetchOnlinePoolNotes();
+    if (!remote) {
+      setNotesSyncStatus('idle');
+      return;
+    }
+
+    const remoteHasNotes = countTotalNotes(remote.notes) > 0;
+    const localHasNotes = countTotalNotes(poolNotes) > 0;
+
+    if (!remote.updatedAt && !remoteHasNotes && localHasNotes) {
+      if (getActiveGithubToken()) {
+        await persistPoolNotes('Migrate local pool notes to GitHub', { silentToast: silent });
+      } else {
+        setNotesSyncStatus('local-only');
+      }
+      return;
+    }
+
+    notesRemoteInitialized = Boolean(remote.updatedAt || remoteHasNotes);
+    poolNotes = remote.notes;
+    savePoolNotes();
+    updateAllNoteBadges();
+    if (activeNotePool) {
+      renderNotesList(activeNotePool);
+    }
+    setNotesSyncStatus(getActiveGithubToken() ? 'synced' : 'local-only');
   }
 
   function updateAllNoteBadges() {
@@ -1806,13 +2078,6 @@ document.addEventListener('DOMContentLoaded', () => {
       timeSpan.textContent = timeText;
       timeGroup.appendChild(timeSpan);
 
-      if (note.snapshot && typeof note.snapshot.util === 'number' && typeof note.snapshot.apy === 'number') {
-        const snap = document.createElement('span');
-        snap.className = 'note-item-snapshot';
-        snap.textContent = `Util ${note.snapshot.util.toFixed(2)}% · APY ${note.snapshot.apy.toFixed(2)}%`;
-        timeGroup.appendChild(snap);
-      }
-
       const actions = document.createElement('div');
       actions.className = 'note-item-actions';
 
@@ -1837,15 +2102,14 @@ document.addEventListener('DOMContentLoaded', () => {
       delBtn.type = 'button';
       delBtn.className = 'note-action-btn delete';
       delBtn.textContent = 'ลบ';
-      delBtn.addEventListener('click', () => {
+      delBtn.addEventListener('click', async () => {
         poolNotes[poolKey] = (poolNotes[poolKey] || []).filter((n) => n.id !== note.id);
         if (editingNoteId === note.id) {
           resetNoteComposer();
         }
-        savePoolNotes();
         updateAllNoteBadges();
         renderNotesList(poolKey);
-        showToast('ลบโน้ตเรียบร้อยแล้ว');
+        await persistPoolNotes(`Delete pool note (${poolKey})`, { successToast: 'ลบโน้ตเรียบร้อยแล้ว' });
       });
 
       actions.appendChild(editBtn);
@@ -1877,12 +2141,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (titleEl) titleEl.textContent = meta.title;
     if (dotEl) dotEl.className = `chart-dot ${meta.dotClass}`;
 
+    setNotesSyncStatus(notesLastSyncState === 'syncing' ? 'syncing' : 'idle');
     updateAllNoteBadges();
     renderNotesList(poolKey);
     overlay.classList.add('show');
     if (textarea) {
       setTimeout(() => textarea.focus(), 40);
     }
+    loadOnlinePoolNotes({ silent: true });
   }
 
   function closeNotesModal() {
@@ -1892,9 +2158,11 @@ document.addEventListener('DOMContentLoaded', () => {
     resetNoteComposer();
   }
 
-  function saveCurrentNote() {
+  async function saveCurrentNote() {
     if (!activeNotePool) return;
+    const poolKey = activeNotePool;
     const textarea = document.getElementById('notes-textarea');
+    const saveBtn = document.getElementById('notes-save-btn');
     if (!textarea) return;
 
     const text = textarea.value.trim();
@@ -1904,35 +2172,47 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    const list = poolNotes[activeNotePool] || [];
+    const list = poolNotes[poolKey] || [];
     const nowIso = new Date().toISOString();
+    const isEdit = Boolean(editingNoteId);
 
-    if (editingNoteId) {
+    if (isEdit) {
       const idx = list.findIndex((n) => n.id === editingNoteId);
       if (idx >= 0) {
         list[idx] = {
-          ...list[idx],
+          id: list[idx].id,
           text,
+          createdAt: list[idx].createdAt || nowIso,
           updatedAt: nowIso
         };
       }
-      showToast('อัปเดตโน้ตเรียบร้อยแล้ว');
     } else {
-      const snap = poolLiveSnapshots[activeNotePool];
       list.unshift({
         id: `n_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
         text,
-        createdAt: nowIso,
-        snapshot: snap ? { util: Number(snap.util.toFixed(2)), apy: Number(snap.apy.toFixed(2)) } : null
+        createdAt: nowIso
       });
-      showToast('บันทึกโน้ตเรียบร้อยแล้ว');
     }
 
-    poolNotes[activeNotePool] = list;
+    poolNotes[poolKey] = list;
     resetNoteComposer();
-    savePoolNotes();
     updateAllNoteBadges();
-    renderNotesList(activeNotePool);
+    renderNotesList(poolKey);
+
+    if (saveBtn) {
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'กำลังบันทึก...';
+    }
+    try {
+      const commitMsg = `${isEdit ? 'Update' : 'Add'} pool note (${poolKey})`;
+      const successToast = isEdit ? 'อัปเดตโน้ตเรียบร้อยแล้ว' : 'บันทึกโน้ตเรียบร้อยแล้ว';
+      await persistPoolNotes(commitMsg, { successToast });
+    } finally {
+      if (saveBtn) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = editingNoteId ? 'อัปเดตโน้ต' : 'บันทึกโน้ต';
+      }
+    }
   }
 
   // Update Plasma, Ethereum, and Morpho UI metrics in parallel
@@ -1980,7 +2260,6 @@ document.addEventListener('DOMContentLoaded', () => {
       breachStates.plasma.liveUtil = data.utilization;
       renderBreachPane('plasma');
       setPanelFireState('plasma', data.utilization);
-      poolLiveSnapshots.plasma = { util: data.utilization, apy: data.netApy };
     } catch (err) {
       console.error("Aave Plasma error:", err);
       plasmaError = err.message;
@@ -2019,7 +2298,6 @@ document.addEventListener('DOMContentLoaded', () => {
       breachStates.ethereum.liveUtil = data.utilization;
       renderBreachPane('ethereum');
       setPanelFireState('ethereum', data.utilization);
-      poolLiveSnapshots.ethereum = { util: data.utilization, apy: data.netApy };
     } catch (err) {
       console.error("Aave Ethereum error:", err);
       ethError = err.message;
@@ -2049,9 +2327,6 @@ document.addEventListener('DOMContentLoaded', () => {
       breachStates.morpho.liveUtil = primaryAlloc ? primaryAlloc.marketUtilization : null;
       renderBreachPane('morpho');
       setPanelFireState('morpho', primaryAlloc ? primaryAlloc.marketUtilization : 0);
-      poolLiveSnapshots.morpho = primaryAlloc
-        ? { util: primaryAlloc.marketUtilization, apy: data.netApy }
-        : { util: 0, apy: data.netApy };
     } catch (err) {
       console.error("Morpho error:", err);
       morphoError = err.message;
@@ -2300,7 +2575,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const file = e.target.files && e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = () => {
+      reader.onload = async () => {
         try {
           const parsed = JSON.parse(String(reader.result || '{}'));
           if (!parsed || typeof parsed !== 'object') {
@@ -2316,23 +2591,26 @@ document.addEventListener('DOMContentLoaded', () => {
                 const id = note.id || `imp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
                 if (!seenIds.has(id)) {
                   seenIds.add(id);
-                  existing.push({
+                  const importedNote = {
                     id,
-                    text: note.text,
-                    createdAt: note.createdAt || new Date().toISOString(),
-                    updatedAt: note.updatedAt || undefined,
-                    snapshot: note.snapshot || null
-                  });
+                    text: note.text.trim(),
+                    createdAt: note.createdAt || new Date().toISOString()
+                  };
+                  if (note.updatedAt) {
+                    importedNote.updatedAt = note.updatedAt;
+                  }
+                  existing.push(importedNote);
                   importedCount++;
                 }
               }
             }
             poolNotes[poolKey] = existing;
           }
-          savePoolNotes();
           updateAllNoteBadges();
           if (activeNotePool) renderNotesList(activeNotePool);
-          showToast(`นำเข้าโน้ตเพิ่ม ${importedCount} รายการเรียบร้อยแล้ว`);
+          await persistPoolNotes('Import pool notes', {
+            successToast: `นำเข้าโน้ตเพิ่ม ${importedCount} รายการเรียบร้อยแล้ว`
+          });
         } catch (err) {
           showToast('นำเข้าไฟล์ไม่สำเร็จ: ' + err.message, 'error');
         }
@@ -2348,6 +2626,7 @@ document.addEventListener('DOMContentLoaded', () => {
   loadAllBreachStats();
   loadConfig().finally(() => {
     refreshAllMetrics();
+    loadOnlinePoolNotes({ silent: true });
   });
 
   // Refresh live metrics every 10s, breach stats every 60s, history files every 5m

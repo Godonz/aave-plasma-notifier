@@ -1886,16 +1886,6 @@ body {
   color: var(--text-secondary);
 }
 
-.note-item-snapshot {
-  font-size: 0.68rem;
-  font-weight: 500;
-  color: var(--text-muted);
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  padding: 0.08rem 0.45rem;
-  border-radius: 999px;
-}
-
 .note-item-actions {
   display: inline-flex;
   align-items: center;
@@ -1957,6 +1947,18 @@ body {
 .notes-storage-hint {
   font-size: 0.72rem;
   color: var(--text-muted);
+}
+
+.notes-storage-hint.synced {
+  color: var(--accent-green);
+}
+
+.notes-storage-hint.syncing {
+  color: var(--accent-blue);
+}
+
+.notes-storage-hint.local-only {
+  color: var(--accent-orange);
 }
 
 .notes-io-actions {

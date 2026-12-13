@@ -99,6 +99,19 @@ document.addEventListener('DOMContentLoaded', () => {
     morpho: { stats: null, liveUtil: null }
   };
 
+  const NOTES_STORAGE_KEY = 'aave_notifier_pool_notes';
+  const THAI_MONTHS = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+  const POOL_NOTE_META = {
+    ethereum: { title: 'โน้ต: Aave V3 USDT (Ethereum)', dotClass: 'blue' },
+    plasma: { title: 'โน้ต: Aave V3.5 USDT0 (Plasma)', dotClass: 'purple' },
+    morpho: { title: 'โน้ต: Morpho USDC Vault (Base)', dotClass: 'green' }
+  };
+
+  let poolNotes = { ethereum: [], plasma: [], morpho: [] };
+  const poolLiveSnapshots = { ethereum: null, plasma: null, morpho: null };
+  let activeNotePool = null;
+  let editingNoteId = null;
+
   // Protocol detection warning banner
   if (window.location.protocol === 'file:') {
     showToast('⚠️ Note: You are viewing this file locally. Settings will save in your local browser.', 'success');
@@ -1689,6 +1702,239 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function formatThaiDateTime(isoOrMs) {
+    const ms = typeof isoOrMs === 'number' ? isoOrMs : Date.parse(isoOrMs);
+    const safeMs = Number.isNaN(ms) ? Date.now() : ms;
+    const d = new Date(safeMs + BKK_OFFSET_MS);
+    const day = d.getUTCDate();
+    const mon = THAI_MONTHS[d.getUTCMonth()];
+    const year = d.getUTCFullYear();
+    const hh = String(d.getUTCHours()).padStart(2, '0');
+    const mm = String(d.getUTCMinutes()).padStart(2, '0');
+    return `${day} ${mon} ${year} · ${hh}:${mm} น.`;
+  }
+
+  function loadPoolNotes() {
+    try {
+      const raw = localStorage.getItem(NOTES_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          poolNotes = {
+            ethereum: Array.isArray(parsed.ethereum) ? parsed.ethereum : [],
+            plasma: Array.isArray(parsed.plasma) ? parsed.plasma : [],
+            morpho: Array.isArray(parsed.morpho) ? parsed.morpho : []
+          };
+        }
+      }
+    } catch (err) {
+      console.warn('Failed to load pool notes:', err);
+      poolNotes = { ethereum: [], plasma: [], morpho: [] };
+    }
+  }
+
+  function savePoolNotes() {
+    try {
+      localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(poolNotes));
+    } catch (err) {
+      showToast('บันทึกโน้ตไม่สำเร็จ: ' + err.message, 'error');
+    }
+  }
+
+  function updateAllNoteBadges() {
+    for (const poolKey of Object.keys(POOL_NOTE_META)) {
+      const count = (poolNotes[poolKey] || []).length;
+      const badge = document.getElementById(`note-count-${poolKey}`);
+      if (badge) {
+        badge.textContent = String(count);
+        badge.classList.toggle('has-notes', count > 0);
+      }
+    }
+    if (activeNotePool) {
+      const modalBadge = document.getElementById('notes-modal-count');
+      if (modalBadge) {
+        const count = (poolNotes[activeNotePool] || []).length;
+        modalBadge.textContent = String(count);
+        modalBadge.classList.toggle('has-notes', count > 0);
+      }
+    }
+  }
+
+  function resetNoteComposer() {
+    editingNoteId = null;
+    const textarea = document.getElementById('notes-textarea');
+    const saveBtn = document.getElementById('notes-save-btn');
+    const cancelBtn = document.getElementById('notes-cancel-edit-btn');
+    if (textarea) textarea.value = '';
+    if (saveBtn) saveBtn.textContent = 'บันทึกโน้ต';
+    if (cancelBtn) cancelBtn.style.display = 'none';
+  }
+
+  function renderNotesList(poolKey) {
+    const listEl = document.getElementById('notes-list');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+
+    const notes = [...(poolNotes[poolKey] || [])].sort(
+      (a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0)
+    );
+
+    if (notes.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'notes-empty';
+      empty.textContent = 'ยังไม่มีโน้ตสำหรับพูลนี้ พิมพ์ข้อความด้านบนแล้วกด "บันทึกโน้ต" ได้เลยครับ';
+      listEl.appendChild(empty);
+      return;
+    }
+
+    for (const note of notes) {
+      const item = document.createElement('div');
+      item.className = 'note-item';
+
+      const meta = document.createElement('div');
+      meta.className = 'note-item-meta';
+
+      const timeGroup = document.createElement('div');
+      timeGroup.className = 'note-item-time-group';
+
+      const timeSpan = document.createElement('span');
+      timeSpan.className = 'note-item-time';
+      let timeText = formatThaiDateTime(note.createdAt);
+      if (note.updatedAt) {
+        timeText += ` (แก้ไข ${formatThaiDateTime(note.updatedAt)})`;
+      }
+      timeSpan.textContent = timeText;
+      timeGroup.appendChild(timeSpan);
+
+      if (note.snapshot && typeof note.snapshot.util === 'number' && typeof note.snapshot.apy === 'number') {
+        const snap = document.createElement('span');
+        snap.className = 'note-item-snapshot';
+        snap.textContent = `Util ${note.snapshot.util.toFixed(2)}% · APY ${note.snapshot.apy.toFixed(2)}%`;
+        timeGroup.appendChild(snap);
+      }
+
+      const actions = document.createElement('div');
+      actions.className = 'note-item-actions';
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'note-action-btn';
+      editBtn.textContent = 'แก้ไข';
+      editBtn.addEventListener('click', () => {
+        editingNoteId = note.id;
+        const textarea = document.getElementById('notes-textarea');
+        const saveBtn = document.getElementById('notes-save-btn');
+        const cancelBtn = document.getElementById('notes-cancel-edit-btn');
+        if (textarea) {
+          textarea.value = note.text;
+          textarea.focus();
+        }
+        if (saveBtn) saveBtn.textContent = 'อัปเดตโน้ต';
+        if (cancelBtn) cancelBtn.style.display = 'inline-flex';
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'note-action-btn delete';
+      delBtn.textContent = 'ลบ';
+      delBtn.addEventListener('click', () => {
+        poolNotes[poolKey] = (poolNotes[poolKey] || []).filter((n) => n.id !== note.id);
+        if (editingNoteId === note.id) {
+          resetNoteComposer();
+        }
+        savePoolNotes();
+        updateAllNoteBadges();
+        renderNotesList(poolKey);
+        showToast('ลบโน้ตเรียบร้อยแล้ว');
+      });
+
+      actions.appendChild(editBtn);
+      actions.appendChild(delBtn);
+      meta.appendChild(timeGroup);
+      meta.appendChild(actions);
+
+      const body = document.createElement('div');
+      body.className = 'note-item-body';
+      body.textContent = note.text;
+
+      item.appendChild(meta);
+      item.appendChild(body);
+      listEl.appendChild(item);
+    }
+  }
+
+  function openNotesModal(poolKey) {
+    const meta = POOL_NOTE_META[poolKey];
+    const overlay = document.getElementById('notes-modal-overlay');
+    const titleEl = document.getElementById('notes-modal-title');
+    const dotEl = document.getElementById('notes-modal-dot');
+    const textarea = document.getElementById('notes-textarea');
+    if (!meta || !overlay) return;
+
+    activeNotePool = poolKey;
+    resetNoteComposer();
+
+    if (titleEl) titleEl.textContent = meta.title;
+    if (dotEl) dotEl.className = `chart-dot ${meta.dotClass}`;
+
+    updateAllNoteBadges();
+    renderNotesList(poolKey);
+    overlay.classList.add('show');
+    if (textarea) {
+      setTimeout(() => textarea.focus(), 40);
+    }
+  }
+
+  function closeNotesModal() {
+    const overlay = document.getElementById('notes-modal-overlay');
+    if (overlay) overlay.classList.remove('show');
+    activeNotePool = null;
+    resetNoteComposer();
+  }
+
+  function saveCurrentNote() {
+    if (!activeNotePool) return;
+    const textarea = document.getElementById('notes-textarea');
+    if (!textarea) return;
+
+    const text = textarea.value.trim();
+    if (!text) {
+      showToast('กรุณาพิมพ์ข้อความก่อนบันทึก', 'error');
+      textarea.focus();
+      return;
+    }
+
+    const list = poolNotes[activeNotePool] || [];
+    const nowIso = new Date().toISOString();
+
+    if (editingNoteId) {
+      const idx = list.findIndex((n) => n.id === editingNoteId);
+      if (idx >= 0) {
+        list[idx] = {
+          ...list[idx],
+          text,
+          updatedAt: nowIso
+        };
+      }
+      showToast('อัปเดตโน้ตเรียบร้อยแล้ว');
+    } else {
+      const snap = poolLiveSnapshots[activeNotePool];
+      list.unshift({
+        id: `n_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        text,
+        createdAt: nowIso,
+        snapshot: snap ? { util: Number(snap.util.toFixed(2)), apy: Number(snap.apy.toFixed(2)) } : null
+      });
+      showToast('บันทึกโน้ตเรียบร้อยแล้ว');
+    }
+
+    poolNotes[activeNotePool] = list;
+    resetNoteComposer();
+    savePoolNotes();
+    updateAllNoteBadges();
+    renderNotesList(activeNotePool);
+  }
+
   // Update Plasma, Ethereum, and Morpho UI metrics in parallel
   async function refreshAllMetrics() {
     const lblStatus = document.getElementById('lbl-status');
@@ -1734,6 +1980,7 @@ document.addEventListener('DOMContentLoaded', () => {
       breachStates.plasma.liveUtil = data.utilization;
       renderBreachPane('plasma');
       setPanelFireState('plasma', data.utilization);
+      poolLiveSnapshots.plasma = { util: data.utilization, apy: data.netApy };
     } catch (err) {
       console.error("Aave Plasma error:", err);
       plasmaError = err.message;
@@ -1772,6 +2019,7 @@ document.addEventListener('DOMContentLoaded', () => {
       breachStates.ethereum.liveUtil = data.utilization;
       renderBreachPane('ethereum');
       setPanelFireState('ethereum', data.utilization);
+      poolLiveSnapshots.ethereum = { util: data.utilization, apy: data.netApy };
     } catch (err) {
       console.error("Aave Ethereum error:", err);
       ethError = err.message;
@@ -1801,6 +2049,9 @@ document.addEventListener('DOMContentLoaded', () => {
       breachStates.morpho.liveUtil = primaryAlloc ? primaryAlloc.marketUtilization : null;
       renderBreachPane('morpho');
       setPanelFireState('morpho', primaryAlloc ? primaryAlloc.marketUtilization : 0);
+      poolLiveSnapshots.morpho = primaryAlloc
+        ? { util: primaryAlloc.marketUtilization, apy: data.netApy }
+        : { util: 0, apy: data.netApy };
     } catch (err) {
       console.error("Morpho error:", err);
       morphoError = err.message;
@@ -1984,7 +2235,115 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  // Per-pool Notes modal controls
+  document.querySelectorAll('.btn-note').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.pool) {
+        openNotesModal(btn.dataset.pool);
+      }
+    });
+  });
+
+  const notesOverlay = document.getElementById('notes-modal-overlay');
+  const notesCloseBtn = document.getElementById('notes-modal-close');
+  const notesSaveBtn = document.getElementById('notes-save-btn');
+  const notesCancelEditBtn = document.getElementById('notes-cancel-edit-btn');
+  const notesTextarea = document.getElementById('notes-textarea');
+  const notesExportBtn = document.getElementById('notes-export-btn');
+  const notesImportBtn = document.getElementById('notes-import-btn');
+  const notesImportInput = document.getElementById('notes-import-input');
+
+  if (notesSaveBtn) notesSaveBtn.addEventListener('click', saveCurrentNote);
+  if (notesCancelEditBtn) notesCancelEditBtn.addEventListener('click', resetNoteComposer);
+  if (notesCloseBtn) notesCloseBtn.addEventListener('click', closeNotesModal);
+  if (notesOverlay) {
+    notesOverlay.addEventListener('click', (e) => {
+      if (e.target === notesOverlay) closeNotesModal();
+    });
+  }
+  if (notesTextarea) {
+    notesTextarea.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        saveCurrentNote();
+      }
+    });
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && activeNotePool) {
+      closeNotesModal();
+    }
+  });
+
+  if (notesExportBtn) {
+    notesExportBtn.addEventListener('click', () => {
+      const today = new Date().toISOString().slice(0, 10);
+      const blob = new Blob([JSON.stringify(poolNotes, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `defi-pool-notes-${today}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('ส่งออกไฟล์โน้ตเรียบร้อยแล้ว');
+    });
+  }
+
+  if (notesImportBtn && notesImportInput) {
+    notesImportBtn.addEventListener('click', () => {
+      notesImportInput.value = '';
+      notesImportInput.click();
+    });
+    notesImportInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          if (!parsed || typeof parsed !== 'object') {
+            throw new Error('Invalid JSON structure');
+          }
+          let importedCount = 0;
+          for (const poolKey of Object.keys(POOL_NOTE_META)) {
+            const incoming = Array.isArray(parsed[poolKey]) ? parsed[poolKey] : [];
+            const existing = poolNotes[poolKey] || [];
+            const seenIds = new Set(existing.map((n) => n.id));
+            for (const note of incoming) {
+              if (note && typeof note.text === 'string' && note.text.trim()) {
+                const id = note.id || `imp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+                if (!seenIds.has(id)) {
+                  seenIds.add(id);
+                  existing.push({
+                    id,
+                    text: note.text,
+                    createdAt: note.createdAt || new Date().toISOString(),
+                    updatedAt: note.updatedAt || undefined,
+                    snapshot: note.snapshot || null
+                  });
+                  importedCount++;
+                }
+              }
+            }
+            poolNotes[poolKey] = existing;
+          }
+          savePoolNotes();
+          updateAllNoteBadges();
+          if (activeNotePool) renderNotesList(activeNotePool);
+          showToast(`นำเข้าโน้ตเพิ่ม ${importedCount} รายการเรียบร้อยแล้ว`);
+        } catch (err) {
+          showToast('นำเข้าไฟล์ไม่สำเร็จ: ' + err.message, 'error');
+        }
+      };
+      reader.readAsText(file, 'utf8');
+    });
+  }
+
   // Initial load
+  loadPoolNotes();
+  updateAllNoteBadges();
   loadAllPoolHistories();
   loadAllBreachStats();
   loadConfig().finally(() => {

@@ -1109,25 +1109,21 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   const BKK_OFFSET_MS = 7 * 3600 * 1000;
-  const DAY_MS = 86400 * 1000;
-  const WEEK_MS = 7 * DAY_MS;
+  const BKK_MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-  function getBkkMondayMs(ms) {
-    const shifted = new Date(ms + BKK_OFFSET_MS);
-    const daysSinceMonday = (shifted.getUTCDay() + 6) % 7;
-    const shiftedMonday = Date.UTC(
-      shifted.getUTCFullYear(),
-      shifted.getUTCMonth(),
-      shifted.getUTCDate() - daysSinceMonday
-    );
-    return shiftedMonday - BKK_OFFSET_MS;
+  function getBkkMonthStartMs(year, monthIndex) {
+    return Date.UTC(year, monthIndex, 1) - BKK_OFFSET_MS;
   }
 
   function formatBkkDate(ms, includeYear = false) {
     const d = new Date(ms + BKK_OFFSET_MS);
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const base = `${months[d.getUTCMonth()]} ${d.getUTCDate()}`;
+    const base = `${BKK_MONTH_NAMES[d.getUTCMonth()]} ${d.getUTCDate()}`;
     return includeYear ? `${base}, ${d.getUTCFullYear()}` : base;
+  }
+
+  function formatBkkMonthYear(ms) {
+    const d = new Date(ms + BKK_OFFSET_MS);
+    return `${BKK_MONTH_NAMES[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
   }
 
   function formatBkkDateTime(ms) {
@@ -1139,16 +1135,29 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function formatDurationShort(mins) {
     if (mins < 60) return '';
+    if (mins >= 1440) {
+      const days = Math.floor(mins / 1440);
+      const remHours = Math.floor((mins % 1440) / 60);
+      return remHours > 0 ? `(${days}d ${remHours}h)` : `(${days}d)`;
+    }
     const h = Math.floor(mins / 60);
     const m = mins % 60;
     return m > 0 ? `(${h}h ${m}m)` : `(${h}h)`;
   }
 
-  function buildWeeklyBreachSummary(stats, liveUtil, nowMs = Date.now()) {
+  function buildThreeMonthBreachSummary(stats, liveUtil, nowMs = Date.now()) {
     const startedMs = stats && stats.trackingStartedAt ? Date.parse(stats.trackingStartedAt) : nowMs;
     const safeStartMs = Number.isNaN(startedMs) ? nowMs : startedMs;
-    const thisWeekStart = getBkkMondayMs(nowMs);
-    const firstWeekStart = Math.min(thisWeekStart, getBkkMondayMs(safeStartMs));
+
+    const nowShifted = new Date(nowMs + BKK_OFFSET_MS);
+    const curYear = nowShifted.getUTCFullYear();
+    const curMonth = nowShifted.getUTCMonth();
+
+    const startShifted = new Date(safeStartMs + BKK_OFFSET_MS);
+    const firstMonthStart = Math.min(
+      getBkkMonthStartMs(curYear, curMonth),
+      getBkkMonthStartMs(startShifted.getUTCFullYear(), startShifted.getUTCMonth())
+    );
 
     const intervals = [];
     if (stats && Array.isArray(stats.events)) {
@@ -1195,67 +1204,71 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    const totalWeeks = Math.max(1, Math.round((thisWeekStart - firstWeekStart) / WEEK_MS) + 1);
-    const weeks = [];
-    let total94Raw = 0;
-    let total96Raw = 0;
+    const months = [];
+    let total3m94Raw = 0;
+    let total3m96Raw = 0;
 
-    for (let w = 0; w < totalWeeks; w++) {
-      const wStart = thisWeekStart - w * WEEK_MS;
-      const wEnd = wStart + WEEK_MS;
+    for (let m = 0; m < 3; m++) {
+      const mStart = getBkkMonthStartMs(curYear, curMonth - m);
+      if (m > 0 && mStart < firstMonthStart) break;
+      const mEnd = getBkkMonthStartMs(curYear, curMonth - m + 1);
+
       let m94 = 0;
       let m96 = 0;
-      let c94 = 0;
-      let c96 = 0;
-
       for (const iv of intervals) {
-        const overlapMs = Math.min(iv.endMs, wEnd) - Math.max(iv.startMs, wStart);
+        const overlapMs = Math.min(iv.endMs, mEnd) - Math.max(iv.startMs, mStart);
         if (overlapMs > 0) {
           const mins = overlapMs / 60000;
-          if (iv.threshold === 94) {
-            m94 += mins;
-            c94++;
-          } else if (iv.threshold === 96) {
-            m96 += mins;
-            c96++;
-          }
+          if (iv.threshold === 94) m94 += mins;
+          else if (iv.threshold === 96) m96 += mins;
         }
       }
 
-      total94Raw += m94;
-      total96Raw += m96;
+      total3m94Raw += m94;
+      total3m96Raw += m96;
 
-      if (w < 8) {
-        const rangeLabel = `${formatBkkDate(wStart)} - ${formatBkkDate(wStart + 6 * DAY_MS)}`;
-        const title = w === 0 ? 'This Week' : w === 1 ? 'Last Week' : `${w}w Ago`;
-        weeks.push({
-          title,
-          rangeLabel,
-          isCurrent: w === 0,
-          min94: m94 > 0 ? Math.max(1, Math.round(m94)) : 0,
-          min96: m96 > 0 ? Math.max(1, Math.round(m96)) : 0,
-          count94: c94,
-          count96: c96
-        });
-      }
+      months.push({
+        mStart,
+        mEnd,
+        title: m === 0 ? 'This Month' : m === 1 ? 'Last Month' : `${m}m Ago`,
+        rangeLabel: formatBkkMonthYear(mStart),
+        isCurrent: m === 0,
+        min94: m94 > 0 ? Math.max(1, Math.round(m94)) : 0,
+        min96: m96 > 0 ? Math.max(1, Math.round(m96)) : 0
+      });
     }
 
-    const currentWeek = weeks[0] || { min94: 0, min96: 0, count94: 0, count96: 0 };
-    const recentEvents = [...intervals]
+    const windowStart = months[months.length - 1].mStart;
+    const windowEnd = months[0].mEnd;
+    const windowIntervals = intervals.filter(
+      (iv) => Math.min(iv.endMs, windowEnd) - Math.max(iv.startMs, windowStart) > 0
+    );
+
+    let count3m94 = 0;
+    let count3m96 = 0;
+    for (const iv of windowIntervals) {
+      if (iv.threshold === 94) count3m94++;
+      else if (iv.threshold === 96) count3m96++;
+    }
+
+    const total3m94 = months.reduce((sum, mk) => sum + mk.min94, 0);
+    const total3m96 = months.reduce((sum, mk) => sum + mk.min96, 0);
+    const monthCount = Math.max(1, months.length);
+    const recentEvents = [...windowIntervals]
       .sort((a, b) => b.startMs - a.startMs)
-      .slice(0, 5);
+      .slice(0, 8);
 
     return {
       trackingSinceLabel: formatBkkDate(safeStartMs, true),
-      thisWeek94: currentWeek.min94,
-      thisWeek96: currentWeek.min96,
-      thisWeekCount94: currentWeek.count94,
-      thisWeekCount96: currentWeek.count96,
-      avgPerWeek94: total94Raw > 0 ? Math.max(1, Math.round(total94Raw / totalWeeks)) : 0,
-      avgPerWeek96: total96Raw > 0 ? Math.max(1, Math.round(total96Raw / totalWeeks)) : 0,
+      total3m94,
+      total3m96,
+      count3m94,
+      count3m96,
+      avgPerMonth94: total3m94Raw > 0 ? Math.max(1, Math.round(total3m94Raw / monthCount)) : 0,
+      avgPerMonth96: total3m96Raw > 0 ? Math.max(1, Math.round(total3m96Raw / monthCount)) : 0,
       active94: activeFlags[94] || (liveUtil !== null && liveUtil >= 94),
       active96: activeFlags[96] || (liveUtil !== null && liveUtil >= 96),
-      weeks,
+      months,
       recentEvents
     };
   }
@@ -1266,7 +1279,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const pane = document.getElementById(cfg.paneId);
     const dot = document.getElementById(cfg.dotId);
 
-    const summary = buildWeeklyBreachSummary(state.stats, state.liveUtil);
+    const summary = buildThreeMonthBreachSummary(state.stats, state.liveUtil);
 
     if (dot) {
       dot.classList.toggle('active', summary.active94 || summary.active96);
@@ -1276,32 +1289,32 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!pane) return;
 
     const sub94Parts = [];
-    const dur94 = formatDurationShort(summary.thisWeek94);
+    const dur94 = formatDurationShort(summary.total3m94);
     if (dur94) sub94Parts.push(dur94);
-    if (summary.thisWeekCount94 > 0) {
-      sub94Parts.push(`${summary.thisWeekCount94} episode${summary.thisWeekCount94 > 1 ? 's' : ''}`);
+    if (summary.count3m94 > 0) {
+      sub94Parts.push(`${summary.count3m94} episode${summary.count3m94 > 1 ? 's' : ''}`);
     } else {
-      sub94Parts.push('No breaches this week');
+      sub94Parts.push('No breaches in 3M');
     }
 
     const sub96Parts = [];
-    const dur96 = formatDurationShort(summary.thisWeek96);
+    const dur96 = formatDurationShort(summary.total3m96);
     if (dur96) sub96Parts.push(dur96);
-    if (summary.thisWeekCount96 > 0) {
-      sub96Parts.push(`${summary.thisWeekCount96} episode${summary.thisWeekCount96 > 1 ? 's' : ''}`);
+    if (summary.count3m96 > 0) {
+      sub96Parts.push(`${summary.count3m96} episode${summary.count3m96 > 1 ? 's' : ''}`);
     } else {
-      sub96Parts.push('No breaches this week');
+      sub96Parts.push('No breaches in 3M');
     }
 
-    const weeksHTML = summary.weeks.map((wk) => `
-      <div class="breach-week-row${wk.isCurrent ? ' current' : ''}">
+    const monthsHTML = summary.months.map((mk) => `
+      <div class="breach-week-row${mk.isCurrent ? ' current' : ''}">
         <div class="breach-week-info">
-          <span class="breach-week-title">${wk.title}</span>
-          <span class="breach-week-dates">${wk.rangeLabel}</span>
+          <span class="breach-week-title">${mk.title}</span>
+          <span class="breach-week-dates">${mk.rangeLabel}</span>
         </div>
         <div class="breach-week-pills">
-          <span class="breach-pill t94${wk.min94 === 0 ? ' zero' : ''}">&gt;94%: ${wk.min94} min</span>
-          <span class="breach-pill t96${wk.min96 === 0 ? ' zero' : ''}">&gt;96%: ${wk.min96} min</span>
+          <span class="breach-pill t94${mk.min94 === 0 ? ' zero' : ''}">&gt;94%: ${mk.min94.toLocaleString()} min</span>
+          <span class="breach-pill t96${mk.min96 === 0 ? ' zero' : ''}">&gt;96%: ${mk.min96.toLocaleString()} min</span>
         </div>
       </div>
     `).join('');
@@ -1309,7 +1322,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const eventsHTML = summary.recentEvents.length > 0
       ? `<div class="breach-event-list">${summary.recentEvents.map((ev) => {
           const startStr = formatBkkDateTime(ev.startMs);
-          const endStr = ev.isActive ? 'Now' : formatBkkDateTime(ev.endMs).split(' ').pop();
+          const sameDay = !ev.isActive && formatBkkDate(ev.startMs) === formatBkkDate(ev.endMs);
+          const endStr = ev.isActive
+            ? 'Now'
+            : sameDay
+              ? formatBkkDateTime(ev.endMs).split(' ').pop()
+              : formatBkkDateTime(ev.endMs);
           const thClass = ev.threshold === 96 ? 't96' : 't94';
           return `
             <div class="breach-event-row">
@@ -1318,7 +1336,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <span class="breach-event-time">${startStr} - ${endStr}</span>
               </div>
               <div class="breach-event-right">
-                <span>${ev.minutes} min</span>
+                <span>${ev.minutes.toLocaleString()} min</span>
                 <span class="breach-peak">(peak ${ev.peakUtil.toFixed(1)}%)</span>
               </div>
             </div>
@@ -1330,19 +1348,19 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="metric-row">
         <div class="metric-card breach-stat-card t94">
           <div class="breach-stat-header">
-            <span class="metric-label">&gt; 94% This Week</span>
+            <span class="metric-label">&gt; 94% (3 Months)</span>
             ${summary.active94 ? '<span class="breach-live-pill">ACTIVE</span>' : ''}
           </div>
-          <span class="metric-value">${summary.thisWeek94} min</span>
+          <span class="metric-value">${summary.total3m94.toLocaleString()} min</span>
           <span class="metric-sub">${sub94Parts.join(' · ')}</span>
         </div>
 
         <div class="metric-card breach-stat-card t96">
           <div class="breach-stat-header">
-            <span class="metric-label">&gt; 96% This Week</span>
+            <span class="metric-label">&gt; 96% (3 Months)</span>
             ${summary.active96 ? '<span class="breach-live-pill">ACTIVE</span>' : ''}
           </div>
-          <span class="metric-value">${summary.thisWeek96} min</span>
+          <span class="metric-value">${summary.total3m96.toLocaleString()} min</span>
           <span class="metric-sub">${sub96Parts.join(' · ')}</span>
         </div>
       </div>
@@ -1350,13 +1368,13 @@ document.addEventListener('DOMContentLoaded', () => {
       <div class="metric-row full-width">
         <div class="metric-card breach-weekly-card">
           <div class="breach-section-header">
-            <span class="metric-label">Weekly Breakdown (Min / Week)</span>
+            <span class="metric-label">Monthly Breakdown (Last 3 Months)</span>
             <span class="breach-since-tag">Since ${summary.trackingSinceLabel}</span>
           </div>
-          <div class="breach-week-list">${weeksHTML}</div>
+          <div class="breach-week-list">${monthsHTML}</div>
           <div class="breach-avg-row">
-            <span>Weekly Average</span>
-            <span>&gt;94%: <strong>${summary.avgPerWeek94} min/wk</strong> · &gt;96%: <strong>${summary.avgPerWeek96} min/wk</strong></span>
+            <span>Monthly Average</span>
+            <span>&gt;94%: <strong>${summary.avgPerMonth94.toLocaleString()} min/mo</strong> · &gt;96%: <strong>${summary.avgPerMonth96.toLocaleString()} min/mo</strong></span>
           </div>
         </div>
       </div>

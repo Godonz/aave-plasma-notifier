@@ -88,9 +88,9 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   const POOL_BREACH_CONFIG = {
-    ethereum: { paneId: 'breach-pane-ethereum', dotId: 'tab-dot-ethereum', file: 'breach-stats-aave.json' },
-    plasma: { paneId: 'breach-pane-plasma', dotId: 'tab-dot-plasma', file: 'breach-stats-plasma.json' },
-    morpho: { paneId: 'breach-pane-morpho', dotId: 'tab-dot-morpho', file: 'breach-stats-morpho.json' }
+    ethereum: { paneId: 'breach-pane-ethereum', dotId: 'tab-dot-ethereum', labelId: 'tab-label-ethereum', file: 'breach-stats-aave.json' },
+    plasma: { paneId: 'breach-pane-plasma', dotId: 'tab-dot-plasma', labelId: 'tab-label-plasma', file: 'breach-stats-plasma.json' },
+    morpho: { paneId: 'breach-pane-morpho', dotId: 'tab-dot-morpho', labelId: 'tab-label-morpho', file: 'breach-stats-morpho.json' }
   };
 
   const breachStates = {
@@ -1307,6 +1307,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (dot) {
       dot.classList.toggle('active', summary.active94 || summary.active96);
       dot.classList.toggle('critical', summary.active96);
+    }
+
+    const labelEl = cfg.labelId ? document.getElementById(cfg.labelId) : null;
+    if (labelEl) {
+      const min94Str = `${summary.total3m94.toLocaleString()} min`;
+      const min96Str = `${summary.total3m96.toLocaleString()} min`;
+      const cls94 = summary.total3m94 > 0 ? 'tab-min-count has-val t94' : 'tab-min-count';
+      const cls96 = summary.total3m96 > 0 ? 'tab-min-count has-val t96' : 'tab-min-count';
+      labelEl.innerHTML = `Util &gt;94% <span class="${cls94}">(${min94Str})</span> / &gt;96% <span class="${cls96}">(${min96Str})</span>`;
     }
 
     if (!pane) return;

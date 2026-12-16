@@ -1453,7 +1453,7 @@ body {
   font-family: inherit;
   font-size: 0.78rem;
   font-weight: 600;
-  padding: 0.48rem 0.75rem;
+  padding: 0.48rem 0.6rem;
   border-radius: 7px;
   cursor: pointer;
   display: inline-flex;
@@ -1461,6 +1461,41 @@ body {
   justify-content: center;
   gap: 0.45rem;
   transition: all 0.2s ease;
+}
+
+.panel-tab-btn[data-tab="overview"] {
+  flex: 0.7;
+}
+
+.panel-tab-btn[data-tab="breach"] {
+  flex: 1.75;
+}
+
+.tab-breach-label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.22rem;
+  flex-wrap: wrap;
+  line-height: 1.25;
+}
+
+.tab-min-count {
+  font-size: 0.73rem;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.tab-min-count.has-val.t94 {
+  color: var(--accent-orange);
+  font-weight: 700;
+  opacity: 1;
+}
+
+.tab-min-count.has-val.t96 {
+  color: var(--accent-red);
+  font-weight: 700;
+  opacity: 1;
 }
 
 .panel-tab-btn:hover {

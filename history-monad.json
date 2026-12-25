@@ -1,0 +1,632 @@
+[
+  {
+    "date": "2026-09-27",
+    "netApy": 3.98,
+    "utilization": 89.47,
+    "totalSupplyM": 65.11,
+    "totalBorrowM": 58.25
+  },
+  {
+    "date": "2026-09-28",
+    "netApy": 3.91,
+    "utilization": 88.63,
+    "totalSupplyM": 65.73,
+    "totalBorrowM": 58.26
+  },
+  {
+    "date": "2026-09-29",
+    "netApy": 3.77,
+    "utilization": 87.1,
+    "totalSupplyM": 68.58,
+    "totalBorrowM": 59.73
+  },
+  {
+    "date": "2026-09-30",
+    "netApy": 3.32,
+    "utilization": 81.76,
+    "totalSupplyM": 73.03,
+    "totalBorrowM": 59.71
+  },
+  {
+    "date": "2026-10-01",
+    "netApy": 3.91,
+    "utilization": 88.69,
+    "totalSupplyM": 66.04,
+    "totalBorrowM": 58.57
+  },
+  {
+    "date": "2026-10-02",
+    "netApy": 4.21,
+    "utilization": 91.94,
+    "totalSupplyM": 65.23,
+    "totalBorrowM": 59.97
+  },
+  {
+    "date": "2026-10-03",
+    "netApy": 4.22,
+    "utilization": 92.06,
+    "totalSupplyM": 53.38,
+    "totalBorrowM": 49.14
+  },
+  {
+    "date": "2026-10-04",
+    "netApy": 4.22,
+    "utilization": 92.07,
+    "totalSupplyM": 52.73,
+    "totalBorrowM": 48.55
+  },
+  {
+    "date": "2026-10-05",
+    "netApy": 4.17,
+    "utilization": 91.57,
+    "totalSupplyM": 51.53,
+    "totalBorrowM": 47.18
+  },
+  {
+    "date": "2026-10-06",
+    "netApy": 4.2,
+    "utilization": 91.84,
+    "totalSupplyM": 49.73,
+    "totalBorrowM": 45.67
+  },
+  {
+    "date": "2026-10-07",
+    "netApy": 4.09,
+    "utilization": 90.7,
+    "totalSupplyM": 51.69,
+    "totalBorrowM": 46.88
+  },
+  {
+    "date": "2026-10-08",
+    "netApy": 3.87,
+    "utilization": 88.21,
+    "totalSupplyM": 50.98,
+    "totalBorrowM": 44.97
+  },
+  {
+    "date": "2026-10-09",
+    "netApy": 2.67,
+    "utilization": 73.49,
+    "totalSupplyM": 65.77,
+    "totalBorrowM": 48.34
+  },
+  {
+    "date": "2026-10-10",
+    "netApy": 2.6,
+    "utilization": 72.52,
+    "totalSupplyM": 67,
+    "totalBorrowM": 48.59
+  },
+  {
+    "date": "2026-10-11",
+    "netApy": 2.84,
+    "utilization": 75.77,
+    "totalSupplyM": 64.18,
+    "totalBorrowM": 48.62
+  },
+  {
+    "date": "2026-10-12",
+    "netApy": 3.57,
+    "utilization": 84.82,
+    "totalSupplyM": 65.39,
+    "totalBorrowM": 55.47
+  },
+  {
+    "date": "2026-10-13",
+    "netApy": 4.22,
+    "utilization": 92.05,
+    "totalSupplyM": 65.53,
+    "totalBorrowM": 60.32
+  },
+  {
+    "date": "2026-10-14",
+    "netApy": 3.76,
+    "utilization": 86.96,
+    "totalSupplyM": 71.09,
+    "totalBorrowM": 61.82
+  },
+  {
+    "date": "2026-10-15",
+    "netApy": 3.88,
+    "utilization": 88.28,
+    "totalSupplyM": 73.43,
+    "totalBorrowM": 64.82
+  },
+  {
+    "date": "2026-10-16",
+    "netApy": 4.06,
+    "utilization": 90.34,
+    "totalSupplyM": 70.99,
+    "totalBorrowM": 64.13
+  },
+  {
+    "date": "2026-10-17",
+    "netApy": 3.47,
+    "utilization": 83.59,
+    "totalSupplyM": 77,
+    "totalBorrowM": 64.37
+  },
+  {
+    "date": "2026-10-18",
+    "netApy": 3.37,
+    "utilization": 82.41,
+    "totalSupplyM": 77.83,
+    "totalBorrowM": 64.15
+  },
+  {
+    "date": "2026-10-19",
+    "netApy": 3.54,
+    "utilization": 84.46,
+    "totalSupplyM": 75.96,
+    "totalBorrowM": 64.15
+  },
+  {
+    "date": "2026-10-20",
+    "netApy": 3.59,
+    "utilization": 85.05,
+    "totalSupplyM": 75.44,
+    "totalBorrowM": 64.16
+  },
+  {
+    "date": "2026-10-21",
+    "netApy": 3.6,
+    "utilization": 85.11,
+    "totalSupplyM": 77.13,
+    "totalBorrowM": 65.65
+  },
+  {
+    "date": "2026-10-22",
+    "netApy": 3.85,
+    "utilization": 88.05,
+    "totalSupplyM": 70.22,
+    "totalBorrowM": 61.83
+  },
+  {
+    "date": "2026-10-23",
+    "netApy": 3.34,
+    "utilization": 81.95,
+    "totalSupplyM": 77.07,
+    "totalBorrowM": 63.15
+  },
+  {
+    "date": "2026-10-24",
+    "netApy": 3.13,
+    "utilization": 79.36,
+    "totalSupplyM": 80.27,
+    "totalBorrowM": 63.7
+  },
+  {
+    "date": "2026-10-25",
+    "netApy": 3.47,
+    "utilization": 83.51,
+    "totalSupplyM": 76.3,
+    "totalBorrowM": 63.72
+  },
+  {
+    "date": "2026-10-26",
+    "netApy": 3.67,
+    "utilization": 85.85,
+    "totalSupplyM": 74.24,
+    "totalBorrowM": 63.74
+  },
+  {
+    "date": "2026-10-27",
+    "netApy": 3.72,
+    "utilization": 86.43,
+    "totalSupplyM": 73.91,
+    "totalBorrowM": 63.88
+  },
+  {
+    "date": "2026-10-28",
+    "netApy": 3.15,
+    "utilization": 79.68,
+    "totalSupplyM": 69.04,
+    "totalBorrowM": 55.01
+  },
+  {
+    "date": "2026-10-29",
+    "netApy": 3.32,
+    "utilization": 81.72,
+    "totalSupplyM": 67.43,
+    "totalBorrowM": 55.1
+  },
+  {
+    "date": "2026-10-30",
+    "netApy": 7.92,
+    "utilization": 97.85,
+    "totalSupplyM": 51.1,
+    "totalBorrowM": 50
+  },
+  {
+    "date": "2026-10-31",
+    "netApy": 4.67,
+    "utilization": 92.75,
+    "totalSupplyM": 49.37,
+    "totalBorrowM": 45.79
+  },
+  {
+    "date": "2026-11-01",
+    "netApy": 4.18,
+    "utilization": 91.5,
+    "totalSupplyM": 51.5,
+    "totalBorrowM": 47.12
+  },
+  {
+    "date": "2026-11-02",
+    "netApy": 4.05,
+    "utilization": 90.08,
+    "totalSupplyM": 64.28,
+    "totalBorrowM": 57.9
+  },
+  {
+    "date": "2026-11-03",
+    "netApy": 4.21,
+    "utilization": 91.87,
+    "totalSupplyM": 64.99,
+    "totalBorrowM": 59.71
+  },
+  {
+    "date": "2026-11-04",
+    "netApy": 4.2,
+    "utilization": 91.71,
+    "totalSupplyM": 63.72,
+    "totalBorrowM": 58.44
+  },
+  {
+    "date": "2026-11-05",
+    "netApy": 4.07,
+    "utilization": 90.35,
+    "totalSupplyM": 62.55,
+    "totalBorrowM": 56.52
+  },
+  {
+    "date": "2026-11-06",
+    "netApy": 4.21,
+    "utilization": 91.84,
+    "totalSupplyM": 62.46,
+    "totalBorrowM": 57.36
+  },
+  {
+    "date": "2026-11-07",
+    "netApy": 3.71,
+    "utilization": 86.29,
+    "totalSupplyM": 68.28,
+    "totalBorrowM": 58.92
+  },
+  {
+    "date": "2026-11-08",
+    "netApy": 4.16,
+    "utilization": 91.32,
+    "totalSupplyM": 68.68,
+    "totalBorrowM": 62.72
+  },
+  {
+    "date": "2026-11-09",
+    "netApy": 4.96,
+    "utilization": 92.33,
+    "totalSupplyM": 64.55,
+    "totalBorrowM": 59.6
+  },
+  {
+    "date": "2026-11-10",
+    "netApy": 4.81,
+    "utilization": 92.27,
+    "totalSupplyM": 65.46,
+    "totalBorrowM": 60.4
+  },
+  {
+    "date": "2026-11-11",
+    "netApy": 4.17,
+    "utilization": 91.44,
+    "totalSupplyM": 66.06,
+    "totalBorrowM": 60.41
+  },
+  {
+    "date": "2026-11-12",
+    "netApy": 4.31,
+    "utilization": 92.04,
+    "totalSupplyM": 65.87,
+    "totalBorrowM": 60.62
+  },
+  {
+    "date": "2026-11-13",
+    "netApy": 3.38,
+    "utilization": 82.47,
+    "totalSupplyM": 73.83,
+    "totalBorrowM": 60.88
+  },
+  {
+    "date": "2026-11-14",
+    "netApy": 4.23,
+    "utilization": 92,
+    "totalSupplyM": 74.17,
+    "totalBorrowM": 68.24
+  },
+  {
+    "date": "2026-11-15",
+    "netApy": 4.42,
+    "utilization": 92.09,
+    "totalSupplyM": 64.07,
+    "totalBorrowM": 59
+  },
+  {
+    "date": "2026-11-16",
+    "netApy": 3.02,
+    "utilization": 78.06,
+    "totalSupplyM": 48.48,
+    "totalBorrowM": 37.84
+  },
+  {
+    "date": "2026-11-17",
+    "netApy": 4.06,
+    "utilization": 90.24,
+    "totalSupplyM": 47.89,
+    "totalBorrowM": 43.22
+  },
+  {
+    "date": "2026-11-18",
+    "netApy": 3.94,
+    "utilization": 88.9,
+    "totalSupplyM": 49.3,
+    "totalBorrowM": 43.82
+  },
+  {
+    "date": "2026-11-19",
+    "netApy": 4.16,
+    "utilization": 90.4,
+    "totalSupplyM": 48.07,
+    "totalBorrowM": 43.45
+  },
+  {
+    "date": "2026-11-20",
+    "netApy": 3.93,
+    "utilization": 87.86,
+    "totalSupplyM": 48,
+    "totalBorrowM": 42.18
+  },
+  {
+    "date": "2026-11-21",
+    "netApy": 3.93,
+    "utilization": 87.92,
+    "totalSupplyM": 48.23,
+    "totalBorrowM": 42.4
+  },
+  {
+    "date": "2026-11-22",
+    "netApy": 3.87,
+    "utilization": 87.29,
+    "totalSupplyM": 49.41,
+    "totalBorrowM": 43.13
+  },
+  {
+    "date": "2026-11-23",
+    "netApy": 3.29,
+    "utilization": 80.6,
+    "totalSupplyM": 50.86,
+    "totalBorrowM": 41
+  },
+  {
+    "date": "2026-11-24",
+    "netApy": 3.53,
+    "utilization": 83.34,
+    "totalSupplyM": 49.53,
+    "totalBorrowM": 41.28
+  },
+  {
+    "date": "2026-11-25",
+    "netApy": 3.8,
+    "utilization": 86.46,
+    "totalSupplyM": 47.7,
+    "totalBorrowM": 41.24
+  },
+  {
+    "date": "2026-11-26",
+    "netApy": 3.77,
+    "utilization": 86.07,
+    "totalSupplyM": 47.92,
+    "totalBorrowM": 41.24
+  },
+  {
+    "date": "2026-11-27",
+    "netApy": 3.52,
+    "utilization": 83.23,
+    "totalSupplyM": 47.49,
+    "totalBorrowM": 39.53
+  },
+  {
+    "date": "2026-11-28",
+    "netApy": 3.6,
+    "utilization": 84.18,
+    "totalSupplyM": 47.33,
+    "totalBorrowM": 39.84
+  },
+  {
+    "date": "2026-11-29",
+    "netApy": 3.52,
+    "utilization": 83.25,
+    "totalSupplyM": 47.07,
+    "totalBorrowM": 39.18
+  },
+  {
+    "date": "2026-11-30",
+    "netApy": 3.56,
+    "utilization": 83.71,
+    "totalSupplyM": 47.15,
+    "totalBorrowM": 39.47
+  },
+  {
+    "date": "2026-12-01",
+    "netApy": 2.91,
+    "utilization": 75.84,
+    "totalSupplyM": 52.04,
+    "totalBorrowM": 39.47
+  },
+  {
+    "date": "2026-12-02",
+    "netApy": 3.34,
+    "utilization": 81.19,
+    "totalSupplyM": 48.97,
+    "totalBorrowM": 39.75
+  },
+  {
+    "date": "2026-12-03",
+    "netApy": 3.56,
+    "utilization": 83.73,
+    "totalSupplyM": 47.48,
+    "totalBorrowM": 39.76
+  },
+  {
+    "date": "2026-12-04",
+    "netApy": 2.86,
+    "utilization": 75.2,
+    "totalSupplyM": 53.23,
+    "totalBorrowM": 40.03
+  },
+  {
+    "date": "2026-12-05",
+    "netApy": 4.18,
+    "utilization": 90.59,
+    "totalSupplyM": 44.37,
+    "totalBorrowM": 40.19
+  },
+  {
+    "date": "2026-12-06",
+    "netApy": 4.66,
+    "utilization": 92.16,
+    "totalSupplyM": 43.7,
+    "totalBorrowM": 40.27
+  },
+  {
+    "date": "2026-12-07",
+    "netApy": 12.79,
+    "utilization": 95.56,
+    "totalSupplyM": 37.58,
+    "totalBorrowM": 35.92
+  },
+  {
+    "date": "2026-12-08",
+    "netApy": 4.65,
+    "utilization": 92.16,
+    "totalSupplyM": 36.35,
+    "totalBorrowM": 33.5
+  },
+  {
+    "date": "2026-12-09",
+    "netApy": 4.23,
+    "utilization": 91.08,
+    "totalSupplyM": 36.34,
+    "totalBorrowM": 33.1
+  },
+  {
+    "date": "2026-12-10",
+    "netApy": 4.22,
+    "utilization": 90.99,
+    "totalSupplyM": 36.26,
+    "totalBorrowM": 33
+  },
+  {
+    "date": "2026-12-11",
+    "netApy": 4.11,
+    "utilization": 89.9,
+    "totalSupplyM": 36.91,
+    "totalBorrowM": 33.18
+  },
+  {
+    "date": "2026-12-12",
+    "netApy": 4.07,
+    "utilization": 89.44,
+    "totalSupplyM": 36.95,
+    "totalBorrowM": 33.05
+  },
+  {
+    "date": "2026-12-13",
+    "netApy": 4.17,
+    "utilization": 90.48,
+    "totalSupplyM": 36.46,
+    "totalBorrowM": 32.99
+  },
+  {
+    "date": "2026-12-14",
+    "netApy": 3.42,
+    "utilization": 82.08,
+    "totalSupplyM": 38.81,
+    "totalBorrowM": 31.86
+  },
+  {
+    "date": "2026-12-15",
+    "netApy": 3.33,
+    "utilization": 81.04,
+    "totalSupplyM": 38.81,
+    "totalBorrowM": 31.45
+  },
+  {
+    "date": "2026-12-16",
+    "netApy": 3.27,
+    "utilization": 80.36,
+    "totalSupplyM": 39.14,
+    "totalBorrowM": 31.45
+  },
+  {
+    "date": "2026-12-17",
+    "netApy": 3.14,
+    "utilization": 78.69,
+    "totalSupplyM": 38.89,
+    "totalBorrowM": 30.61
+  },
+  {
+    "date": "2026-12-18",
+    "netApy": 3.95,
+    "utilization": 88.09,
+    "totalSupplyM": 39.86,
+    "totalBorrowM": 35.11
+  },
+  {
+    "date": "2026-12-19",
+    "netApy": 3.75,
+    "utilization": 85.94,
+    "totalSupplyM": 40.51,
+    "totalBorrowM": 34.82
+  },
+  {
+    "date": "2026-12-20",
+    "netApy": 3.77,
+    "utilization": 86.18,
+    "totalSupplyM": 40.4,
+    "totalBorrowM": 34.82
+  },
+  {
+    "date": "2026-12-21",
+    "netApy": 4.03,
+    "utilization": 88.95,
+    "totalSupplyM": 40.28,
+    "totalBorrowM": 35.83
+  },
+  {
+    "date": "2026-12-22",
+    "netApy": 4.18,
+    "utilization": 90.56,
+    "totalSupplyM": 40.08,
+    "totalBorrowM": 36.3
+  },
+  {
+    "date": "2026-12-23",
+    "netApy": 4.13,
+    "utilization": 90.1,
+    "totalSupplyM": 40.31,
+    "totalBorrowM": 36.32
+  },
+  {
+    "date": "2026-12-24",
+    "netApy": 4.12,
+    "utilization": 90.01,
+    "totalSupplyM": 40.3,
+    "totalBorrowM": 36.27
+  },
+  {
+    "date": "2026-12-25",
+    "netApy": 3.71,
+    "utilization": 85.42,
+    "totalSupplyM": 42.47,
+    "totalBorrowM": 36.28
+  }
+]

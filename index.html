@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DeFi Yield Notifier Console</title>
-  <link rel="stylesheet" href="style.css?v=20261216a">
+  <link rel="stylesheet" href="style.css?v=20261226a">
 </head>
 <body>
   <!-- Cosmic Twinkling Stars Overlay -->
@@ -102,6 +102,24 @@
               <input type="text" id="plasmaDataProviderAddress" name="plasmaDataProviderAddress">
             </div>
 
+            <div class="section-divider" style="margin-top: 1rem;">Aave Monad Market</div>
+            <div class="form-group">
+              <label for="monadRpcUrl">Monad RPC</label>
+              <input type="text" id="monadRpcUrl" name="monadRpcUrl">
+            </div>
+            <div class="form-group">
+              <label for="monadAssetAddress">Asset (USDT0)</label>
+              <input type="text" id="monadAssetAddress" name="monadAssetAddress">
+            </div>
+            <div class="form-group">
+              <label for="monadPoolAddress">Pool Address</label>
+              <input type="text" id="monadPoolAddress" name="monadPoolAddress">
+            </div>
+            <div class="form-group">
+              <label for="monadDataProviderAddress">Data Provider</label>
+              <input type="text" id="monadDataProviderAddress" name="monadDataProviderAddress">
+            </div>
+
             <div class="section-divider" style="margin-top: 1rem;">Aave Ethereum Market</div>
             <div class="form-group">
               <label for="rpcUrl">RPC Endpoint</label>
@@ -163,11 +181,11 @@
         </div>
         <div class="summary-card">
           <span class="summary-label">Target Chain</span>
-          <span class="summary-value">ETH, Plasma & Base</span>
+          <span class="summary-value">ETH, Plasma, Monad &amp; Base</span>
         </div>
         <div class="summary-card">
           <span class="summary-label">Active Monitors</span>
-          <span class="summary-value">3 Active Pools</span>
+          <span class="summary-value">4 Active Pools</span>
         </div>
         <div class="summary-card">
           <span class="summary-label">Notification Mode</span>
@@ -340,6 +358,87 @@
               <div class="chart-loading">Loading utilization history...</div>
             </div>
           </section>
+
+          <!-- Aave Monad Card Panel (Below Plasma) -->
+          <section class="panel aave-panel panel-monad" id="panel-monad">
+            <div class="panel-header">
+              <div class="panel-header-left">
+                <div class="panel-icon icon-pink">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="3" x2="9" y2="21"></line><line x1="15" y1="3" x2="15" y2="21"></line><line x1="3" y1="9" x2="21" y2="9"></line><line x1="3" y1="15" x2="21" y2="15"></line></svg>
+                </div>
+                <h2>Aave V3 USDT0 (Monad)</h2>
+                <a href="https://app.aave.com/reserve-overview/?underlyingAsset=0xe7cd86e13ac4309349f30b3435a9d337750fc82d&marketName=proto_monad_v3" target="_blank" class="title-link-icon" title="Open Aave Monad Details">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                </a>
+              </div>
+              <div class="panel-header-actions">
+                <button type="button" class="btn-note" id="note-btn-monad" data-pool="monad" title="จดโน้ต Aave Monad">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+                  <span>โน้ต</span>
+                  <span class="note-count-badge" id="note-count-monad">0</span>
+                </button>
+                <button type="button" class="btn-test btn-test-pink" id="test-monad-btn" title="Test Monad Alert">
+                  Monad Test
+                </button>
+              </div>
+            </div>
+
+            <div class="panel-tabs">
+              <button type="button" class="panel-tab-btn active" data-pool="monad" data-tab="overview">Overview</button>
+              <button type="button" class="panel-tab-btn" data-pool="monad" data-tab="breach"><span class="tab-breach-label" id="tab-label-monad">Util &gt;94% / &gt;96%</span><span class="tab-live-dot" id="tab-dot-monad"></span></button>
+            </div>
+
+            <div class="panel-content panel-pane active" data-pool="monad" data-pane="overview">
+              <!-- Row 1: APY & Circular Gauge -->
+              <div class="metric-row">
+                <div class="metric-card apy">
+                  <span class="metric-label">Net APY</span>
+                  <span class="metric-value" id="val-monad-net-apy">--%</span>
+                  <span class="metric-sub">Supply Yield (Compounded)</span>
+                </div>
+
+                <!-- Circular SVG Utilization Gauge -->
+                <div class="metric-card gauge-card">
+                  <span class="metric-label">Utilization</span>
+                  <div class="gauge-container">
+                    <svg class="gauge-svg" viewBox="0 0 100 100">
+                      <circle class="gauge-bg" cx="50" cy="50" r="38"></circle>
+                      <circle class="gauge-fill" id="util-monad-gauge" cx="50" cy="50" r="38" stroke-dasharray="238.76" stroke-dashoffset="238.76"></circle>
+                    </svg>
+                    <div class="gauge-text-overlay">
+                      <span class="gauge-value" id="val-monad-utilization">--%</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Row 2: Supply & Borrow Stats -->
+              <div class="metric-row">
+                <div class="metric-card supply">
+                  <span class="metric-label">Total Supply</span>
+                  <span class="metric-value" id="val-monad-total-supply">--M</span>
+                  <span class="metric-sub">Deposited Liquidity</span>
+                </div>
+
+                <div class="metric-card borrow">
+                  <span class="metric-label">Total Borrow</span>
+                  <span class="metric-value" id="val-monad-total-borrow">--M</span>
+                  <span class="metric-sub">Borrowed Liquidity</span>
+                </div>
+              </div>
+
+              <!-- Row 3: Total Supply History Chart -->
+              <div class="metric-row full-width">
+                <div class="metric-card chart-card" id="chart-card-monad">
+                  <div class="chart-loading">Loading supply history...</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-content panel-pane breach-pane" id="breach-pane-monad" data-pool="monad" data-pane="breach">
+              <div class="chart-loading">Loading utilization history...</div>
+            </div>
+          </section>
         </div>
 
         <!-- Morpho Card Panel -->
@@ -461,6 +560,6 @@
     <span id="toast-message">Notification details</span>
   </div>
 
-  <script src="app.js?v=20261216a"></script>
+  <script src="app.js?v=20261226a"></script>
 </body>
 </html>

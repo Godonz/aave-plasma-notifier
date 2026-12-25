@@ -17,6 +17,7 @@
   --accent-purple: #c084fc;
   --accent-blue: #38bdf8;
   --accent-green: #34d399;
+  --accent-pink: #f472b6;
   --accent-red: #f87171;
   --accent-orange: #fb923c;
   
@@ -492,9 +493,21 @@ body {
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 30px rgba(52, 211, 153, 0.22);
 }
 
+.panel.panel-monad {
+  border-top: 3px solid var(--accent-pink);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6), 0 0 20px rgba(244, 114, 182, 0.1);
+}
+
+.panel.panel-monad:hover {
+  transform: translateY(-3px);
+  border-color: rgba(244, 114, 182, 0.4);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7), 0 0 30px rgba(244, 114, 182, 0.22);
+}
+
 /* SCARY BLAZING FIRE BORDER WHEN UTILIZATION >= 94% */
 .panel.panel-ethereum.on-fire,
 .panel.panel-plasma.on-fire,
+.panel.panel-monad.on-fire,
 .panel.panel-morpho.on-fire {
   border-color: rgba(255, 92, 26, 0.92);
   border-top: 3px solid #ff7b1c;
@@ -505,6 +518,7 @@ body {
 
 .panel.panel-ethereum.on-fire:hover,
 .panel.panel-plasma.on-fire:hover,
+.panel.panel-monad.on-fire:hover,
 .panel.panel-morpho.on-fire:hover {
   transform: translateY(-3px);
   border-color: #ff9c33;
@@ -512,6 +526,7 @@ body {
 
 .panel.panel-ethereum.on-fire.critical-fire,
 .panel.panel-plasma.on-fire.critical-fire,
+.panel.panel-monad.on-fire.critical-fire,
 .panel.panel-morpho.on-fire.critical-fire {
   border-color: #ff2e17;
   border-top: 3px solid #ffba42;
@@ -722,6 +737,12 @@ body {
   border: 1px solid rgba(52, 211, 153, 0.45);
 }
 
+.panel-monad .note-count-badge.has-notes {
+  background: rgba(244, 114, 182, 0.22);
+  color: var(--accent-pink);
+  border: 1px solid rgba(244, 114, 182, 0.45);
+}
+
 .btn-test-blue {
   background: rgba(64, 169, 255, 0.08);
   color: var(--accent-blue);
@@ -761,6 +782,19 @@ body {
   box-shadow: 0 0 15px rgba(189, 83, 247, 0.4);
 }
 
+.btn-test-pink {
+  background: rgba(244, 114, 182, 0.08);
+  color: var(--accent-pink);
+  border-color: rgba(244, 114, 182, 0.25);
+}
+
+.btn-test-pink:hover {
+  background: var(--accent-pink);
+  color: #030308;
+  border-color: var(--accent-pink);
+  box-shadow: 0 0 15px rgba(244, 114, 182, 0.4);
+}
+
 .panel-header h2 {
   font-size: 1.25rem;
   font-weight: 600;
@@ -796,6 +830,13 @@ body {
   background: rgba(189, 83, 247, 0.08);
   border: 1px solid rgba(189, 83, 247, 0.18);
   box-shadow: 0 0 12px rgba(189, 83, 247, 0.1);
+}
+
+.panel-icon.icon-pink {
+  color: var(--accent-pink);
+  background: rgba(244, 114, 182, 0.08);
+  border: 1px solid rgba(244, 114, 182, 0.18);
+  box-shadow: 0 0 12px rgba(244, 114, 182, 0.1);
 }
 
 .panel-content {
@@ -1249,6 +1290,11 @@ body {
   box-shadow: 0 0 8px var(--accent-green);
 }
 
+.chart-dot.pink {
+  background: var(--accent-pink);
+  box-shadow: 0 0 8px var(--accent-pink);
+}
+
 .chart-title {
   font-size: 0.82rem;
   font-weight: 600;
@@ -1522,6 +1568,13 @@ body {
   border-color: rgba(52, 211, 153, 0.38);
   color: var(--accent-green);
   box-shadow: 0 2px 10px rgba(52, 211, 153, 0.15);
+}
+
+.panel-monad .panel-tab-btn.active {
+  background: rgba(244, 114, 182, 0.14);
+  border-color: rgba(244, 114, 182, 0.38);
+  color: var(--accent-pink);
+  box-shadow: 0 2px 10px rgba(244, 114, 182, 0.15);
 }
 
 .tab-live-dot {

@@ -33,9 +33,15 @@ jobs:
         RECORD_HISTORY_ONLY: 'true'
       run: node check.js
 
+    - name: Record Daily Monad History (Silent)
+      continue-on-error: true
+      env:
+        RECORD_HISTORY_ONLY: 'true'
+      run: node check-monad.js
+
     - name: Commit & Push Daily History
       run: |
         git config --global user.name "github-actions[bot]"
         git config --global user.email "github-actions[bot]@users.noreply.github.com"
-        git add history-plasma.json history-aave.json
+        git add history-plasma.json history-aave.json history-monad.json
         git diff --quiet && git diff --staged --quiet || (git commit -m "update Aave daily history" && git push)

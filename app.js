@@ -4,6 +4,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const advancedPanel = document.getElementById('advanced-panel');
   const advancedArrow = document.getElementById('advanced-arrow');
   const testPlasmaBtn = document.getElementById('test-plasma-btn');
+  const testMonadBtn = document.getElementById('test-monad-btn');
   const testAlertBtn = document.getElementById('test-alert-btn');
   const testMorphoBtn = document.getElementById('test-morpho-btn');
   
@@ -25,6 +26,12 @@ document.addEventListener('DOMContentLoaded', () => {
     plasmaAssetAddress: '0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb',
     plasmaPoolAddress: '0x925a2A7214Ed92428B5b1B090F80b25700095e12',
     plasmaDataProviderAddress: '0xf2D6E38B407e31E7E7e4a16E6769728b76c7419F',
+
+    // Monad Defaults
+    monadRpcUrl: 'https://rpc.monad.xyz',
+    monadAssetAddress: '0xe7cd86e13AC4309349F30B3435a9d337750fC82D',
+    monadPoolAddress: '0x69a5F9AD4f96ebf0a0C792dD42a01cC5C0102fef',
+    monadDataProviderAddress: '0xB65A68B98274ef7D9a60E0C0747dD1BEc3D32fad',
 
     // Ethereum Defaults
     rpcUrl: 'https://ethereum-rpc.publicnode.com',
@@ -53,6 +60,15 @@ document.addEventListener('DOMContentLoaded', () => {
       color: '#c084fc',
       dotClass: 'purple',
       gradId: 'chart-grad-plasma'
+    },
+    monad: {
+      cardId: 'chart-card-monad',
+      historyFile: 'history-monad.json',
+      valueField: 'totalSupplyM',
+      title: 'Total Supply',
+      color: '#f472b6',
+      dotClass: 'pink',
+      gradId: 'chart-grad-monad'
     },
     ethereum: {
       cardId: 'chart-card-ethereum',
@@ -83,6 +99,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const chartStates = {
     plasma: { timeframe: '1m', history: [], liveM: null, lastRenderKey: '' },
+    monad: { timeframe: '1m', history: [], liveM: null, lastRenderKey: '' },
     ethereum: { timeframe: '1m', history: [], liveM: null, lastRenderKey: '' },
     morpho: { timeframe: '1m', history: [], liveM: null, lastRenderKey: '' }
   };
@@ -90,12 +107,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const POOL_BREACH_CONFIG = {
     ethereum: { paneId: 'breach-pane-ethereum', dotId: 'tab-dot-ethereum', labelId: 'tab-label-ethereum', file: 'breach-stats-aave.json' },
     plasma: { paneId: 'breach-pane-plasma', dotId: 'tab-dot-plasma', labelId: 'tab-label-plasma', file: 'breach-stats-plasma.json' },
+    monad: { paneId: 'breach-pane-monad', dotId: 'tab-dot-monad', labelId: 'tab-label-monad', file: 'breach-stats-monad.json' },
     morpho: { paneId: 'breach-pane-morpho', dotId: 'tab-dot-morpho', labelId: 'tab-label-morpho', file: 'breach-stats-morpho.json' }
   };
 
   const breachStates = {
     ethereum: { stats: null, liveUtil: null },
     plasma: { stats: null, liveUtil: null },
+    monad: { stats: null, liveUtil: null },
     morpho: { stats: null, liveUtil: null }
   };
 
@@ -107,10 +126,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const POOL_NOTE_META = {
     ethereum: { title: 'โน้ต: Aave V3 USDT (Ethereum)', dotClass: 'blue' },
     plasma: { title: 'โน้ต: Aave V3.5 USDT0 (Plasma)', dotClass: 'purple' },
+    monad: { title: 'โน้ต: Aave V3 USDT0 (Monad)', dotClass: 'pink' },
     morpho: { title: 'โน้ต: Morpho USDC Vault (Base)', dotClass: 'green' }
   };
 
-  let poolNotes = { ethereum: [], plasma: [], morpho: [] };
+  let poolNotes = { ethereum: [], plasma: [], monad: [], morpho: [] };
   let activeNotePool = null;
   let editingNoteId = null;
   let notesSyncQueue = Promise.resolve();
@@ -195,6 +215,11 @@ document.addEventListener('DOMContentLoaded', () => {
           if (repoConfig.plasmaPoolAddress) settings.plasmaPoolAddress = repoConfig.plasmaPoolAddress;
           if (repoConfig.plasmaDataProviderAddress) settings.plasmaDataProviderAddress = repoConfig.plasmaDataProviderAddress;
 
+          if (repoConfig.monadRpcUrl) settings.monadRpcUrl = repoConfig.monadRpcUrl;
+          if (repoConfig.monadAssetAddress) settings.monadAssetAddress = repoConfig.monadAssetAddress;
+          if (repoConfig.monadPoolAddress) settings.monadPoolAddress = repoConfig.monadPoolAddress;
+          if (repoConfig.monadDataProviderAddress) settings.monadDataProviderAddress = repoConfig.monadDataProviderAddress;
+
           if (repoConfig.rpcUrl) settings.rpcUrl = repoConfig.rpcUrl;
           if (repoConfig.assetAddress) settings.assetAddress = repoConfig.assetAddress;
           if (repoConfig.poolAddress) settings.poolAddress = repoConfig.poolAddress;
@@ -221,6 +246,12 @@ document.addEventListener('DOMContentLoaded', () => {
       if (document.getElementById('plasmaAssetAddress')) document.getElementById('plasmaAssetAddress').value = settings.plasmaAssetAddress;
       if (document.getElementById('plasmaPoolAddress')) document.getElementById('plasmaPoolAddress').value = settings.plasmaPoolAddress;
       if (document.getElementById('plasmaDataProviderAddress')) document.getElementById('plasmaDataProviderAddress').value = settings.plasmaDataProviderAddress;
+
+      // Monad inputs
+      if (document.getElementById('monadRpcUrl')) document.getElementById('monadRpcUrl').value = settings.monadRpcUrl;
+      if (document.getElementById('monadAssetAddress')) document.getElementById('monadAssetAddress').value = settings.monadAssetAddress;
+      if (document.getElementById('monadPoolAddress')) document.getElementById('monadPoolAddress').value = settings.monadPoolAddress;
+      if (document.getElementById('monadDataProviderAddress')) document.getElementById('monadDataProviderAddress').value = settings.monadDataProviderAddress;
 
       // Ethereum inputs
       document.getElementById('rpcUrl').value = settings.rpcUrl;
@@ -272,6 +303,10 @@ document.addEventListener('DOMContentLoaded', () => {
       plasmaAssetAddress: newSettings.plasmaAssetAddress || existingContent.plasmaAssetAddress || '0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb',
       plasmaPoolAddress: newSettings.plasmaPoolAddress || existingContent.plasmaPoolAddress || '0x925a2A7214Ed92428B5b1B090F80b25700095e12',
       plasmaDataProviderAddress: newSettings.plasmaDataProviderAddress || existingContent.plasmaDataProviderAddress || '0xf2D6E38B407e31E7E7e4a16E6769728b76c7419F',
+      monadRpcUrl: newSettings.monadRpcUrl || existingContent.monadRpcUrl || 'https://rpc.monad.xyz',
+      monadAssetAddress: newSettings.monadAssetAddress || existingContent.monadAssetAddress || '0xe7cd86e13AC4309349F30B3435a9d337750fC82D',
+      monadPoolAddress: newSettings.monadPoolAddress || existingContent.monadPoolAddress || '0x69a5F9AD4f96ebf0a0C792dD42a01cC5C0102fef',
+      monadDataProviderAddress: newSettings.monadDataProviderAddress || existingContent.monadDataProviderAddress || '0xB65A68B98274ef7D9a60E0C0747dD1BEc3D32fad',
       rpcUrl: newSettings.rpcUrl || existingContent.rpcUrl || 'https://ethereum-rpc.publicnode.com',
       assetAddress: newSettings.assetAddress || existingContent.assetAddress || '0xdAC17F958D2ee523a2206206994597C13D831ec7',
       poolAddress: newSettings.poolAddress || existingContent.poolAddress || '0x87870Bca3F3fD6335C3F4ce8392D69350B4fA4E2',
@@ -443,6 +478,15 @@ document.addEventListener('DOMContentLoaded', () => {
       settings.plasmaAssetAddress,
       settings.plasmaDataProviderAddress,
       settings.plasmaPoolAddress
+    );
+  }
+
+  async function fetchMonadData() {
+    return await fetchAaveDataGeneric(
+      settings.monadRpcUrl,
+      settings.monadAssetAddress,
+      settings.monadDataProviderAddress,
+      settings.monadPoolAddress
     );
   }
 
@@ -1445,6 +1489,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const PANEL_FIRE_IDS = {
     ethereum: 'panel-ethereum',
     plasma: 'panel-plasma',
+    monad: 'panel-monad',
     morpho: 'panel-morpho'
   };
 
@@ -1782,13 +1827,14 @@ document.addEventListener('DOMContentLoaded', () => {
     return {
       ethereum: sanitizeNotesList(src.ethereum),
       plasma: sanitizeNotesList(src.plasma),
+      monad: sanitizeNotesList(src.monad),
       morpho: sanitizeNotesList(src.morpho)
     };
   }
 
   function countTotalNotes(notesObj) {
     const src = notesObj || {};
-    return ['ethereum', 'plasma', 'morpho'].reduce(
+    return ['ethereum', 'plasma', 'monad', 'morpho'].reduce(
       (sum, key) => sum + (Array.isArray(src[key]) ? src[key].length : 0),
       0
     );
@@ -1833,7 +1879,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     } catch (err) {
       console.warn('Failed to load pool notes:', err);
-      poolNotes = { ethereum: [], plasma: [], morpho: [] };
+      poolNotes = { ethereum: [], plasma: [], monad: [], morpho: [] };
     }
   }
 
@@ -2224,7 +2270,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  // Update Plasma, Ethereum, and Morpho UI metrics in parallel
+  // Update Plasma, Monad, Ethereum, and Morpho UI metrics in parallel
   async function refreshAllMetrics() {
     const lblStatus = document.getElementById('lbl-status');
     const statusIndicator = document.getElementById('status-indicator');
@@ -2233,6 +2279,7 @@ document.addEventListener('DOMContentLoaded', () => {
     lblStatus.style.color = 'var(--text-secondary)';
 
     let plasmaError = null;
+    let monadError = null;
     let ethError = null;
     let morphoError = null;
 
@@ -2274,7 +2321,45 @@ document.addEventListener('DOMContentLoaded', () => {
       plasmaError = err.message;
     }
 
-    // 2. Fetch & Render Aave Ethereum
+    // 2. Fetch & Render Aave Monad
+    try {
+      const data = await fetchMonadData();
+      if (document.getElementById('val-monad-net-apy')) {
+        document.getElementById('val-monad-net-apy').textContent = data.netApy.toFixed(2) + '%';
+      }
+      if (document.getElementById('val-monad-utilization')) {
+        document.getElementById('val-monad-utilization').textContent = data.utilization.toFixed(2) + '%';
+      }
+
+      const gauge = document.getElementById('util-monad-gauge');
+      const strokeDasharray = 238.76;
+      const offset = strokeDasharray - (strokeDasharray * Math.min(100, data.utilization) / 100);
+      if (gauge) {
+        gauge.style.strokeDashoffset = offset;
+        if (data.utilization >= settings.utilizationThreshold) {
+          gauge.classList.add('warning');
+        } else {
+          gauge.classList.remove('warning');
+        }
+      }
+
+      if (document.getElementById('val-monad-total-supply')) {
+        document.getElementById('val-monad-total-supply').textContent = formatM(data.totalSupply);
+      }
+      if (document.getElementById('val-monad-total-borrow')) {
+        document.getElementById('val-monad-total-borrow').textContent = formatM(data.totalBorrow);
+      }
+      chartStates.monad.liveM = data.totalSupply / 1e6;
+      renderSupplyChart('monad');
+      breachStates.monad.liveUtil = data.utilization;
+      renderBreachPane('monad');
+      setPanelFireState('monad', data.utilization);
+    } catch (err) {
+      console.error("Aave Monad error:", err);
+      monadError = err.message;
+    }
+
+    // 3. Fetch & Render Aave Ethereum
     try {
       const data = await fetchAaveData();
       if (document.getElementById('val-net-apy')) {
@@ -2342,10 +2427,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Status footer update
-    const errors = [plasmaError, ethError, morphoError].filter(Boolean);
+    const errors = [plasmaError, monadError, ethError, morphoError].filter(Boolean);
     if (errors.length > 0) {
       statusIndicator.className = 'status-dot error';
-      lblStatus.textContent = errors.length === 3 ? 'Offline' : 'Partial Error';
+      lblStatus.textContent = errors.length === 4 ? 'Offline' : 'Partial Error';
       lblStatus.style.color = 'var(--accent-red)';
     } else {
       statusIndicator.className = 'status-dot';
@@ -2406,6 +2491,41 @@ document.addEventListener('DOMContentLoaded', () => {
       } finally {
         testPlasmaBtn.disabled = false;
         testPlasmaBtn.innerHTML = originalText;
+      }
+    });
+  }
+
+  // Monad Test Trigger
+  if (testMonadBtn) {
+    testMonadBtn.addEventListener('click', async () => {
+      const token = document.getElementById('telegramBotToken').value;
+      const chatId = document.getElementById('telegramChatId').value;
+
+      if (!token || !chatId) {
+        showToast('Please fill out the Telegram Bot Token and Chat ID to run a test.', 'error');
+        return;
+      }
+
+      testMonadBtn.disabled = true;
+      const originalText = testMonadBtn.innerHTML;
+      testMonadBtn.innerHTML = 'Sending...';
+
+      try {
+        const data = await fetchMonadData();
+        const message = `*[TEST MESSAGE]*\n` +
+                        `Aave Monad Pool Alert\n\n` +
+                        `• *Total Supply:* ${formatM(data.totalSupply)}\n` +
+                        `• *Net APY:* ${data.netApy.toFixed(2)}%\n` +
+                        `• *Utilization:* ${data.utilization.toFixed(2)}%`;
+
+        await dispatchTelegramTest(token, chatId, message);
+        showToast('Monad test alert sent to Telegram successfully!');
+        document.getElementById('lbl-last-alert').textContent = new Date().toLocaleTimeString();
+      } catch (err) {
+        showToast('Monad test failed: ' + err.message, 'error');
+      } finally {
+        testMonadBtn.disabled = false;
+        testMonadBtn.innerHTML = originalText;
       }
     });
   }

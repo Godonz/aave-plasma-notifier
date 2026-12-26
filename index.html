@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DeFi Yield Notifier Console</title>
-  <link rel="stylesheet" href="style.css?v=20261226a">
+  <link rel="stylesheet" href="style.css?v=20261226b">
 </head>
 <body>
   <!-- Cosmic Twinkling Stars Overlay -->
@@ -229,8 +229,11 @@
             <div class="panel-content panel-pane active" data-pool="ethereum" data-pane="overview">
               <!-- Row 1: APY & Circular Gauge -->
               <div class="metric-row">
-                <div class="metric-card apy">
-                  <span class="metric-label">Net APY</span>
+                <div class="metric-card apy apy-style-1">
+                  <div class="apy-head">
+                    <span class="metric-label">Net APY</span>
+                    <span class="apy-badge-gold"><span class="apy-live-dot"></span>LIVE</span>
+                  </div>
                   <span class="metric-value" id="val-net-apy">--%</span>
                   <span class="metric-sub">Supply Yield (Compounded)</span>
                 </div>
@@ -310,9 +313,15 @@
             <div class="panel-content panel-pane active" data-pool="plasma" data-pane="overview">
               <!-- Row 1: APY & Circular Gauge -->
               <div class="metric-row">
-                <div class="metric-card apy">
-                  <span class="metric-label">Net APY</span>
+                <div class="metric-card apy apy-style-2">
+                  <div class="apy-head">
+                    <span class="metric-label">
+                      <svg class="apy-trend-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
+                      Net APY
+                    </span>
+                  </div>
                   <span class="metric-value" id="val-plasma-net-apy">--%</span>
+                  <div class="apy-neon-rule"></div>
                   <span class="metric-sub">Supply Yield (Compounded)</span>
                 </div>
 
@@ -391,9 +400,13 @@
             <div class="panel-content panel-pane active" data-pool="monad" data-pane="overview">
               <!-- Row 1: APY & Circular Gauge -->
               <div class="metric-row">
-                <div class="metric-card apy">
-                  <span class="metric-label">Net APY</span>
-                  <span class="metric-value" id="val-monad-net-apy">--%</span>
+                <div class="metric-card apy apy-style-3">
+                  <span class="apy-watermark" aria-hidden="true">%</span>
+                  <div class="apy-head">
+                    <span class="metric-label"><span class="apy-spark-dot"></span>Net APY</span>
+                    <span class="apy-tag-prism">YIELD</span>
+                  </div>
+                  <span class="metric-value apy-pill-val" id="val-monad-net-apy">--%</span>
                   <span class="metric-sub">Supply Yield (Compounded)</span>
                 </div>
 
@@ -480,9 +493,13 @@
           <div class="panel-content panel-pane active" data-pool="morpho" data-pane="overview">
             <!-- Row 1: APY & Total Assets -->
             <div class="metric-row">
-              <div class="metric-card apy">
-                <span class="metric-label">Vault Net APY</span>
+              <div class="metric-card apy apy-style-4">
+                <div class="apy-head">
+                  <span class="metric-label">Vault Net APY</span>
+                  <span class="apy-badge-emerald">▲ YIELD</span>
+                </div>
                 <span class="metric-value" id="morpho-net-apy">--%</span>
+                <div class="apy-meter-track" aria-hidden="true"><div class="apy-meter-fill" id="morpho-apy-meter"></div></div>
                 <span class="metric-sub">Lending Yield on Base</span>
               </div>
 
@@ -560,6 +577,6 @@
     <span id="toast-message">Notification details</span>
   </div>
 
-  <script src="app.js?v=20261226a"></script>
+  <script src="app.js?v=20261226b"></script>
 </body>
 </html>

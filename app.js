@@ -2403,11 +2403,6 @@ document.addEventListener('DOMContentLoaded', () => {
       if (document.getElementById('morpho-net-apy')) {
         document.getElementById('morpho-net-apy').textContent = data.netApy.toFixed(2) + '%';
       }
-      const morphoMeter = document.getElementById('morpho-apy-meter');
-      if (morphoMeter) {
-        const pct = Math.min(100, Math.max(10, (data.netApy / 10) * 100));
-        morphoMeter.style.width = `${pct.toFixed(1)}%`;
-      }
       if (document.getElementById('morpho-total-assets')) {
         document.getElementById('morpho-total-assets').textContent = formatM(data.totalAssets);
       }

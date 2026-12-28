@@ -2,7 +2,11 @@
   "pool": "monad",
   "trackingStartedAt": "2026-12-25T23:51:10.079Z",
   "active": {
-    "94": null,
+    "94": {
+      "start": "2026-12-28T07:00:33.772Z",
+      "lastSeen": "2026-12-28T07:00:33.772Z",
+      "peakUtil": 94.64
+    },
     "96": null
   },
   "events": []

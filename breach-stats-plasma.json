@@ -2,7 +2,11 @@
   "pool": "plasma",
   "trackingStartedAt": "2026-12-11T09:47:31.496Z",
   "active": {
-    "94": null,
+    "94": {
+      "start": "2026-12-31T12:00:33.508Z",
+      "lastSeen": "2026-12-31T12:00:33.508Z",
+      "peakUtil": 94.75
+    },
     "96": null
   },
   "events": [

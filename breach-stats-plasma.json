@@ -2,11 +2,7 @@
   "pool": "plasma",
   "trackingStartedAt": "2026-12-11T09:47:31.496Z",
   "active": {
-    "94": {
-      "start": "2026-12-31T17:15:21.987Z",
-      "lastSeen": "2026-12-31T17:15:21.987Z",
-      "peakUtil": 94.12
-    },
+    "94": null,
     "96": null
   },
   "events": [
@@ -30,6 +26,13 @@
       "end": "2026-12-31T14:30:25.385Z",
       "minutes": 150,
       "peakUtil": 94.75
+    },
+    {
+      "threshold": 94,
+      "start": "2026-12-31T17:15:21.987Z",
+      "end": "2026-12-31T18:00:30.199Z",
+      "minutes": 45,
+      "peakUtil": 94.12
     }
   ]
 }
